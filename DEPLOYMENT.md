@@ -1,45 +1,62 @@
-# VibeLens — Free Deployment Guide
+# VibeLens — 100% Free Deployment Guide
 
-All options below use **100% free tiers** (no paid plans required).
-
----
-
-## Option 1: Hugging Face Spaces (Docker — Free `CPU basic`)
-
-> **Note:** On Hugging Face Spaces, **Docker SDK** itself is free when you choose **CPU basic (2 vCPU, 16 GB RAM — Free)**. Only upgraded CPU/GPU hardware tiers are paid. Because TensorFlow CPU uses ~600–900 MB RAM, the 16 GB free tier is the most reliable free host for this model.
-
-1. Go to [huggingface.co/new-space](https://huggingface.co/new-space).
-2. Enter a Space name (e.g., `vibelens-sentiment`).
-3. Select **Docker** → **Blank** template.
-4. Under **Space hardware**, keep **CPU basic · 2 vCPU · 16 GB · FREE**.
-5. Push the contents of `sentiment-project/` to your Space repository (or sync via GitHub Actions).
-6. Hugging Face Spaces automatically builds `sentiment-project/Dockerfile` and serves both the React UI and FastAPI backend on port `7860`.
+All options below cost **$0** (no paid plans).  
+> **Important:** Hugging Face Spaces **Docker SDK** is a **Paid** feature. Use **Render (Free)**, **Koyeb (Free)**, or **Vercel + Free Backend** below to deploy the existing **React + FastAPI + TensorFlow** Docker app for free.
 
 ---
 
-## Option 2: Render Free Tier (1-Click Blueprint)
+## Option 1: Render Free Tier (Recommended — 1-Click Blueprint)
 
-This repository includes [render.yaml](./render.yaml) configured with `plan: free` and `rootDir: sentiment-project`.
+Render supports Docker deployments on its **Free Plan (`plan: free`)** directly from GitHub. This repo already includes [render.yaml](./render.yaml) configured for free tier.
 
-1. Sign in to [render.com](https://render.com) with GitHub.
+### Step-by-Step
+1. Go to [dashboard.render.com](https://dashboard.render.com) and sign in with **GitHub**.
 2. Click **New +** → **Blueprint**.
-3. Select the `rohitmandal2004/Social-Senti` repository.
-4. Render detects `render.yaml` (`plan: free`) and deploys the Docker image with health checks at `/health`.
+3. Select your repository: **`rohitmandal2004/Social-Senti`**.
+4. Render automatically reads [render.yaml](./render.yaml) (`plan: free`, `rootDir: sentiment-project`, `healthCheckPath: /health`).
+5. Click **Apply** / **Create New Resources**.
+6. Wait 4–8 minutes for the multi-stage Docker build (Node builds `frontend/dist`, Python installs backend dependencies and bundles `ml/artifacts`).
+7. Once status shows **Live**, open your `https://<service-name>.onrender.com` URL.
 
-> **Memory note:** Render's free tier is capped at **512 MB RAM**. If TensorFlow exceeds 512 MB during startup, use Option 1 (`CPU basic` 16 GB Free).
+> **Note:** Render Free sleeps after 15 minutes of inactivity (first request after sleep takes ~30–50s to cold-start TensorFlow).
 
 ---
 
-## Option 3: Split Free Hosting (Vercel Frontend + Free Docker Backend)
+## Option 2: Koyeb Free Tier (Free Docker Hosting)
 
-If you want the React UI hosted separately on **Vercel (Free Hobby Plan)**:
+Koyeb offers a **Free Web Service** tier that builds directly from your GitHub `Dockerfile`.
 
-1. Deploy the backend (`sentiment-project/`) on **Hugging Face Spaces (Free CPU basic)** or **Koyeb (Free Web Service)** using `sentiment-project/Dockerfile`.
-2. In **Vercel**, import `rohitmandal2004/Social-Senti`, set **Root Directory** to `sentiment-project/frontend`, and add the environment variable:
-   ```env
-   VITE_API_URL=https://your-backend-url.example.com
-   ```
-3. Optionally restrict `CORS_ORIGINS` on the backend to your Vercel domain (defaults to `*`).
+### Step-by-Step
+1. Sign in to [app.koyeb.com](https://app.koyeb.com) using **GitHub**.
+2. Click **Create Web Service** → **GitHub**.
+3. Select **`rohitmandal2004/Social-Senti`** (`main` branch).
+4. Under **Builder**, choose **Dockerfile** and set:
+   - **Work directory / Root directory:** `sentiment-project`
+   - **Dockerfile location:** `Dockerfile`
+5. Under **Instance**, select **Free** (`$0/month`).
+6. Under **Ports & Health checks**:
+   - **Port:** `7860` (Protocol: `HTTP`)
+   - **Health check path:** `/health`
+7. Click **Deploy**. Once healthy, open your `https://<app-name>.koyeb.app` URL.
+
+---
+
+## Option 3: Split Free Hosting (Vercel Frontend + Free Backend)
+
+If you want ultra-fast global CDN loading for the React UI:
+
+### Step 1 — Deploy Backend (Free)
+Deploy the API using **Option 1 (Render Free)** or **Option 2 (Koyeb Free)** and copy its public URL (e.g. `https://vibelens-sentiment.onrender.com`).
+
+### Step 2 — Deploy Frontend on Vercel (Free Hobby Plan)
+1. Sign in to [vercel.com](https://vercel.com) with **GitHub**.
+2. Click **Add New...** → **Project** and import **`rohitmandal2004/Social-Senti`**.
+3. Set **Root Directory** to `sentiment-project/frontend`.
+4. Set **Framework Preset** to `Vite`.
+5. Under **Environment Variables**, add:
+   - **Name:** `VITE_API_URL`
+   - **Value:** `https://your-backend-url.onrender.com` *(no trailing slash)*
+6. Click **Deploy**.
 
 ---
 
@@ -53,7 +70,7 @@ docker run -p 7860:7860 vibelens
 ```
 Open `http://127.0.0.1:7860`.
 
-### Without Docker (Single-Process Python + Built Frontend)
+### Without Docker (Single-Process FastAPI + Built React UI)
 ```bash
 cd sentiment-project/frontend
 npm ci && npm run build
