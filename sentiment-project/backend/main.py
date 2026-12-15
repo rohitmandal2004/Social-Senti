@@ -8,6 +8,7 @@ ml/preprocess.py used during training.
 
 from contextlib import asynccontextmanager
 from functools import lru_cache
+import gc
 import io
 import json
 import os
@@ -89,7 +90,10 @@ def load_startup_artifacts() -> None:
         with open(baseline_path, "rb") as f:
             baseline_bundle = pickle.load(f)
 
-    model = tf.keras.models.load_model(model_path)
+    tf.config.threading.set_intra_op_parallelism_threads(1)
+    tf.config.threading.set_inter_op_parallelism_threads(1)
+
+    model = tf.keras.models.load_model(model_path, compile=False)
 
     # Compile a lightweight @tf.function graph for fast single/batch inference
     # (avoids Keras model.predict() per-call dataset/adaptor overhead).
@@ -104,6 +108,7 @@ def load_startup_artifacts() -> None:
     dummy = tf.zeros((1, maxlen), dtype=tf.int32)
     _ = infer_fn(dummy)
     _ = clean("warming up wordnet lemmatizer and tokenizer")
+    gc.collect()
 
     misclassified_rows: List[Dict[str, Any]] = []
     if misclassified_path.is_file():
