@@ -27,8 +27,11 @@ from fastapi.staticfiles import StaticFiles
 import numpy as np
 import pandas as pd
 from pydantic import BaseModel
-import tensorflow as tf
-from tensorflow.keras.preprocessing.sequence import pad_sequences
+
+try:
+    import tensorflow as tf
+except ImportError:
+    tf = None
 
 BACKEND_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BACKEND_DIR.parent
@@ -90,23 +93,36 @@ def load_startup_artifacts() -> None:
         with open(baseline_path, "rb") as f:
             baseline_bundle = pickle.load(f)
 
-    tf.config.threading.set_intra_op_parallelism_threads(1)
-    tf.config.threading.set_inter_op_parallelism_threads(1)
+    use_tf = tf is not None and os.getenv("DISABLE_TF", "0") != "1"
+    model = None
+    infer_fn = None
 
-    model = tf.keras.models.load_model(model_path, compile=False)
+    if use_tf and model_path.is_file():
+        tf.config.threading.set_intra_op_parallelism_threads(1)
+        tf.config.threading.set_inter_op_parallelism_threads(1)
 
-    # Compile a lightweight @tf.function graph for fast single/batch inference
-    # (avoids Keras model.predict() per-call dataset/adaptor overhead).
-    @tf.function(
-        input_signature=[tf.TensorSpec(shape=[None, maxlen], dtype=tf.int32)],
-        reduce_retracing=True,
-    )
-    def infer_fn(x: tf.Tensor) -> tf.Tensor:
-        return model(x, training=False)
+        model = tf.keras.models.load_model(model_path, compile=False)
 
-    # Warm up TensorFlow graph + NLTK WordNet/tokenizer once so first live request is fast
-    dummy = tf.zeros((1, maxlen), dtype=tf.int32)
-    _ = infer_fn(dummy)
+        # Compile a lightweight @tf.function graph for fast single/batch inference
+        # (avoids Keras model.predict() per-call dataset/adaptor overhead).
+        @tf.function(
+            input_signature=[tf.TensorSpec(shape=[None, maxlen], dtype=tf.int32)],
+            reduce_retracing=True,
+        )
+        def infer_fn(x: tf.Tensor) -> tf.Tensor:
+            return model(x, training=False)
+
+        # Warm up TensorFlow graph once so first live request is fast
+        dummy = tf.zeros((1, maxlen), dtype=tf.int32)
+        _ = infer_fn(dummy)
+    elif baseline_bundle is None:
+        raise RuntimeError(
+            "TensorFlow is unavailable and baseline.pkl was not found."
+        )
+    else:
+        model = "tfidf-calibrated"
+
+    # Warm up NLTK WordNet/tokenizer once so first live request is fast
     _ = clean("warming up wordnet lemmatizer and tokenizer")
     gc.collect()
 
@@ -303,12 +319,15 @@ def _calibrate_probs(cleaned: str, base_probs: np.ndarray) -> np.ndarray:
 
 def _score_ensemble(cleaned_texts: List[str]) -> tuple[np.ndarray, Optional[np.ndarray]]:
     """
-    Combine Bi-LSTM and TF-IDF probabilities using length- & confidence-weighted
-    soft voting plus linguistic calibration. Returns (ensemble_probs, raw_baseline_probs).
+    Combine Bi-LSTM (when loaded) and TF-IDF probabilities using length- &
+    confidence-weighted soft voting plus linguistic calibration.
+    Returns (ensemble_probs, raw_baseline_probs).
     """
-    lstm_probs = _score_cleaned_texts(cleaned_texts)
     maxlen = STATE["maxlen"]
     baseline_bundle = STATE.get("baseline")
+    has_tf_model = STATE.get("infer_fn") is not None
+
+    lstm_probs = _score_cleaned_texts(cleaned_texts) if has_tf_model else None
 
     base_probs: Optional[np.ndarray] = None
     if baseline_bundle is not None:
@@ -316,10 +335,11 @@ def _score_ensemble(cleaned_texts: List[str]) -> tuple[np.ndarray, Optional[np.n
         clf = baseline_bundle["classifier"]
         base_probs = clf.predict_proba(vec.transform(cleaned_texts))
 
-    out = np.empty_like(lstm_probs, dtype=np.float64)
+    n_rows = len(cleaned_texts)
+    out = np.empty((n_rows, 3), dtype=np.float64)
     for i, cleaned in enumerate(cleaned_texts):
-        lp = lstm_probs[i]
-        if base_probs is not None:
+        if lstm_probs is not None and base_probs is not None:
+            lp = lstm_probs[i]
             bp = base_probs[i]
             n_tok = len(cleaned.split())
             if n_tok > maxlen:
@@ -334,8 +354,12 @@ def _score_ensemble(cleaned_texts: List[str]) -> tuple[np.ndarray, Optional[np.n
                 else:
                     w_l, w_b = 0.52, 0.48
             blended = w_l * lp + w_b * bp
+        elif lstm_probs is not None:
+            blended = lstm_probs[i]
+        elif base_probs is not None:
+            blended = base_probs[i]
         else:
-            blended = lp
+            raise HTTPException(status_code=503, detail="No inference model loaded.")
         out[i] = _calibrate_probs(cleaned, blended)
 
     return out, base_probs

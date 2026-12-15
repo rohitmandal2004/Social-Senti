@@ -18,8 +18,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY backend/requirements.txt ./backend/requirements.txt
-RUN pip install --no-cache-dir -r backend/requirements.txt
+COPY backend/requirements-lite.txt ./backend/requirements-lite.txt
+RUN pip install --no-cache-dir -r backend/requirements-lite.txt
 
 COPY backend/ ./backend/
 COPY ml/preprocess.py ./ml/preprocess.py
