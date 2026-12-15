@@ -127,21 +127,21 @@ function ConfidenceGauge({ value = 0, label = "Neutral" }) {
   const strokeDashoffset = circumference * (1 - clamped);
   const strokeColor =
     label === "Positive"
-      ? "#58B922"
+      ? "#22C55E"
       : label === "Negative"
-      ? "#E00000"
-      : "#E6824C";
+      ? "#FF1244"
+      : "#F59E0B";
 
   return (
-    <div className="relative w-[74px] h-[74px] shrink-0 flex items-center justify-center">
+    <div className="relative w-[78px] h-[78px] shrink-0 flex items-center justify-center">
       <svg className="w-full h-full -rotate-90" viewBox="0 0 68 68">
         <circle
           cx="34"
           cy="34"
           r={radius}
           fill="none"
-          stroke="rgba(255, 169, 123, 0.30)"
-          strokeWidth="6"
+          stroke="rgba(148, 163, 184, 0.14)"
+          strokeWidth="6.5"
         />
         <circle
           cx="34"
@@ -149,18 +149,21 @@ function ConfidenceGauge({ value = 0, label = "Neutral" }) {
           r={radius}
           fill="none"
           stroke={strokeColor}
-          strokeWidth="6"
+          strokeWidth="6.5"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
-          style={{ transition: "stroke-dashoffset 420ms cubic-bezier(0.23, 1, 0.32, 1)" }}
+          style={{
+            transition: "stroke-dashoffset 420ms cubic-bezier(0.23, 1, 0.32, 1)",
+            filter: `drop-shadow(0 0 6px ${strokeColor}55)`,
+          }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-mono text-sm font-bold text-[#F1F5F9] leading-none">
+        <span className="font-mono text-sm font-bold text-white leading-none">
           {(clamped * 100).toFixed(0)}%
         </span>
-        <span className="font-mono text-[9px] uppercase text-[#94A3B8] mt-0.5">
+        <span className="font-mono text-[9px] uppercase tracking-[0.06em] text-[#94A3B8] mt-0.5">
           conf
         </span>
       </div>
@@ -168,17 +171,36 @@ function ConfidenceGauge({ value = 0, label = "Neutral" }) {
   );
 }
 
+const NEG_EMOJI_TOKENS = new Set([
+  "enraged_face",
+  "angry_face",
+  "pouting_face",
+  "thumbs_down",
+  "broken_heart",
+  "pile_of_poo",
+  "loudly_crying_face",
+  "weary_face",
+  "face_with_symbols_on_mouth",
+  "nauseated_face",
+]);
+
 function getTokenChipClass(token) {
-  if (token.startsWith("not_") || token.startsWith("no_") || token.startsWith("never_")) {
-    return "bg-[#FF1244]/18 text-[#FB7185] border-[#FF1244]/40";
+  if (
+    token.startsWith("not_") ||
+    token.startsWith("no_") ||
+    token.startsWith("never_") ||
+    token.startsWith("nahi_") ||
+    NEG_EMOJI_TOKENS.has(token)
+  ) {
+    return "bg-[#FF1244]/16 text-[#FB7185] border-[#FF1244]/40";
   }
   if (token === "question_mark") {
-    return "bg-[#F59E0B]/20 text-[#FBBF24] border-[#FFA97B]/80";
+    return "bg-[#F59E0B]/18 text-[#FBBF24] border-[#F59E0B]/45";
   }
   if (token.includes("_")) {
-    return "bg-[#22C55E]/20 text-[#4ADE80] border-[#7BD848]/70";
+    return "bg-[#22C55E]/16 text-[#4ADE80] border-[#22C55E]/40";
   }
-  return "bg-[#1E293B]/85 text-[#F1F5F9] border-slate-700/60";
+  return "bg-[#171D28] text-[#E2E8F0] border-white/10";
 }
 
 export default function AnalyzePage({ onApiStatusChange }) {
@@ -828,7 +850,17 @@ export default function AnalyzePage({ onApiStatusChange }) {
         </form>
 
         {/* Diagnostic Result Card */}
-        <div className="lg:col-span-5 xl:col-span-4 editorial-card p-5 sm:p-6 min-h-[296px] flex flex-col justify-between">
+        <div
+          className={`lg:col-span-5 xl:col-span-4 editorial-card p-5 sm:p-6 min-h-[296px] flex flex-col justify-between ${
+            result?.label === "Positive"
+              ? "border-t-2 border-t-[#22C55E]"
+              : result?.label === "Negative"
+              ? "border-t-2 border-t-[#FF1244]"
+              : result?.label === "Neutral"
+              ? "border-t-2 border-t-[#F59E0B]"
+              : ""
+          }`}
+        >
           {loading ? (
             <div className="space-y-4 py-2">
               <div className="flex items-center justify-between pb-3 border-b border-slate-700/60">
@@ -863,7 +895,7 @@ export default function AnalyzePage({ onApiStatusChange }) {
             </div>
           ) : (
             <div className="space-y-4 animate-fade-up">
-              <div className="flex items-center justify-between gap-3 border-b border-slate-700/60 pb-4">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14]/75 border border-white/5 px-4 py-3.5">
                 <div className="space-y-2 min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="text-[11px] font-mono uppercase tracking-[0.07em] text-[#94A3B8]">
@@ -906,22 +938,42 @@ export default function AnalyzePage({ onApiStatusChange }) {
                 </div>
               )}
 
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {["Positive", "Neutral", "Negative"].map((cls) => {
                   const prob = result.probabilities?.[cls] ?? 0;
                   const pct = (prob * 100).toFixed(1);
-                  const barColor = SENTIMENT_STYLES[cls].bar;
+                  const isWinner = result.label === cls;
+                  const barGradient =
+                    cls === "Positive"
+                      ? "bg-gradient-to-r from-[#16A34A] to-[#4ADE80]"
+                      : cls === "Negative"
+                      ? "bg-gradient-to-r from-[#E11D48] to-[#FF4D6D]"
+                      : "bg-gradient-to-r from-[#D97706] to-[#FBBF24]";
                   return (
                     <div key={cls} className="space-y-1">
                       <div className="flex justify-between text-xs">
-                        <span className="font-medium text-[#F1F5F9]">
+                        <span
+                          className={
+                            isWinner
+                              ? "font-semibold text-white"
+                              : "font-medium text-[#94A3B8]"
+                          }
+                        >
                           {cls}
                         </span>
-                        <span className="font-mono text-[#94A3B8]">{pct}%</span>
+                        <span
+                          className={`font-mono ${
+                            isWinner
+                              ? "font-semibold text-white"
+                              : "text-[#94A3B8]"
+                          }`}
+                        >
+                          {pct}%
+                        </span>
                       </div>
-                      <div className="h-2 w-full rounded-full glass-well overflow-hidden">
+                      <div className="h-2.5 w-full rounded-full bg-[#090C10] border border-white/5 overflow-hidden">
                         <div
-                          className={`h-full rounded-full transition-transform duration-300 origin-left ${barColor}`}
+                          className={`h-full rounded-full transition-transform duration-300 origin-left ${barGradient}`}
                           style={{
                             transform: `scaleX(${Math.max(prob, 0.015)})`,
                           }}
