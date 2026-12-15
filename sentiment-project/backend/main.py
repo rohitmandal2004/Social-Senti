@@ -85,15 +85,20 @@ def load_startup_artifacts() -> None:
 
     maxlen = int(metrics_data["maxlen"])
 
-    with open(tokenizer_path, "rb") as f:
-        tokenizer = pickle.load(f)
+    use_tf = tf is not None and os.getenv("DISABLE_TF", "0") != "1"
+
+    tokenizer = None
+    if use_tf:
+        with open(tokenizer_path, "rb") as f:
+            tokenizer = pickle.load(f)
+    else:
+        tokenizer = "tfidf-only"
 
     baseline_bundle = None
     if baseline_path.is_file():
         with open(baseline_path, "rb") as f:
             baseline_bundle = pickle.load(f)
 
-    use_tf = tf is not None and os.getenv("DISABLE_TF", "0") != "1"
     model = None
     infer_fn = None
 
