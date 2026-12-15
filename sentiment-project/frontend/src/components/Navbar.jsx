@@ -367,13 +367,13 @@ export default function Navbar({ apiHealthy }) {
               to="/"
               className="flex items-center gap-3 md:gap-2.5 text-[#F1F5F9] min-w-0 py-1 md:py-0"
             >
-              <BrandLogo className="w-14 h-14 md:w-14 md:h-14 shrink-0 drop-shadow-sm" />
+              <BrandLogo className="w-16 h-16 md:w-14 md:h-14 shrink-0 drop-shadow-sm" />
               <div className="truncate text-left">
-                <span className="text-[26px] md:text-xl font-bold tracking-tight block leading-none truncate">
+                <span className="text-[30px] md:text-xl font-bold tracking-tight block leading-none truncate">
                   <span className="text-[#F1F5F9]">Vibe</span>
                   <span className="text-[#4ADE80]">Lens</span>
                 </span>
-                <span className="text-[11px] md:text-[10px] font-mono uppercase tracking-[0.16em] text-[#94A3B8] block mt-1 md:mt-0.5 truncate">
+                <span className="text-xs md:text-[10px] font-mono uppercase tracking-[0.16em] text-[#94A3B8] block mt-1 md:mt-0.5 truncate">
                   Decode · Analyze · Feel
                 </span>
               </div>
