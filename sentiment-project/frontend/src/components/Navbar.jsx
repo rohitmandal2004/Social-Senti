@@ -284,7 +284,7 @@ function SlimeIndicatorTrack({ slime, insetClass = "top-1 bottom-1" }) {
         ref={slime.glowElRef}
         aria-hidden="true"
         style={{ opacity: 0, transformOrigin: "left center" }}
-        className={`pointer-events-none absolute ${insetClass} left-0 w-[100px] rounded-full bg-[#FF1244]/22 blur-[8px] will-change-transform`}
+        className={`pointer-events-none absolute ${insetClass} left-0 w-[100px] rounded-full bg-[#38BDF8]/18 blur-[8px] will-change-transform`}
       />
 
       {/* Continuous glossy liquid water capsule */}
@@ -359,7 +359,7 @@ export default function Navbar({ apiHealthy }) {
       </svg>
 
       {/* Top Header: Clean borderless centered bigger VibeLens logo on Mobile; Floating rounded glass capsule on Tablet/Desktop (md+) */}
-      <header className="pt-4 pb-1 md:pt-0 md:pb-0 md:sticky md:top-4 z-30 px-4 sm:px-6 lg:px-8 xl:px-10">
+      <header className="pt-4 pb-1 md:pt-3 md:pb-5 md:sticky md:top-0 z-30 px-4 sm:px-6 lg:px-8 xl:px-10 md:bg-gradient-to-b md:from-[#090C10] md:via-[#090C10]/90 md:to-transparent">
         <div className="max-w-[1560px] mx-auto transition-colors">
           <div className="relative md:h-[72px] flex items-center justify-center md:justify-between gap-3">
             {/* Brand: Bigger & Centered without rounded box on Mobile (< 768px), Left-aligned on Tablet/Desktop */}
