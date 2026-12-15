@@ -170,7 +170,7 @@ function ConfidenceGauge({ value = 0, label = "Neutral" }) {
 
 function getTokenChipClass(token) {
   if (token.startsWith("not_") || token.startsWith("no_") || token.startsWith("never_")) {
-    return "bg-[#EF4444]/20 text-[#F87171] border-[#E00000]/30";
+    return "bg-[#FF1244]/18 text-[#FB7185] border-[#FF1244]/40";
   }
   if (token === "question_mark") {
     return "bg-[#F59E0B]/20 text-[#FBBF24] border-[#FFA97B]/80";
@@ -515,7 +515,7 @@ export default function AnalyzePage({ onApiStatusChange }) {
               </div>
               <Link
                 to="/performance"
-                className="text-[11px] font-mono text-[#E00000] hover:underline"
+                className="text-[11px] font-mono text-[#FB7185] hover:text-[#FF1244] hover:underline"
               >
                 Full Metrics →
               </Link>

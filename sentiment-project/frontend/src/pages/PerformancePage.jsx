@@ -243,7 +243,7 @@ export default function PerformancePage({ onApiStatusChange }) {
 
       {/* Top KPI Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        <div className="editorial-card card-crimson p-4 sm:p-5 border-t-[3px] border-t-[#E00000]">
+        <div className="editorial-card card-crimson p-4 sm:p-5 border-t-[3px] border-t-[#FF1244]">
           <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#94A3B8]">
             LSTM Test Accuracy
           </p>
@@ -749,7 +749,7 @@ export default function PerformancePage({ onApiStatusChange }) {
             href={getArtifactUrl("training_curves.png")}
             target="_blank"
             rel="noreferrer"
-            className="text-xs font-mono underline text-[#F87171] hover:text-[#E00000]"
+            className="text-xs font-mono underline text-[#FB7185] hover:text-[#FF1244]"
           >
             Open PNG Artifact
           </a>
@@ -772,8 +772,8 @@ export default function PerformancePage({ onApiStatusChange }) {
                       <stop offset="95%" stopColor="#F59E0B" stopOpacity={0.0} />
                     </linearGradient>
                     <linearGradient id="valLossFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#EF4444" stopOpacity={0.34} />
-                      <stop offset="95%" stopColor="#EF4444" stopOpacity={0.0} />
+                      <stop offset="5%" stopColor="#FF1244" stopOpacity={0.34} />
+                      <stop offset="95%" stopColor="#FF1244" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
@@ -810,7 +810,7 @@ export default function PerformancePage({ onApiStatusChange }) {
                     type="monotone"
                     dataKey="val_loss"
                     name="Val Loss"
-                    stroke="#EF4444"
+                    stroke="#FF1244"
                     strokeWidth={2.6}
                     fill="url(#valLossFill)"
                     dot={{ r: 4, strokeWidth: 2, fill: "#0D1118" }}

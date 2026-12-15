@@ -284,7 +284,7 @@ function SlimeIndicatorTrack({ slime, insetClass = "top-1 bottom-1" }) {
         ref={slime.glowElRef}
         aria-hidden="true"
         style={{ opacity: 0, transformOrigin: "left center" }}
-        className={`pointer-events-none absolute ${insetClass} left-0 w-[100px] rounded-full bg-[#E00000]/16 blur-[8px] will-change-transform`}
+        className={`pointer-events-none absolute ${insetClass} left-0 w-[100px] rounded-full bg-[#FF1244]/22 blur-[8px] will-change-transform`}
       />
 
       {/* Continuous glossy liquid water capsule */}

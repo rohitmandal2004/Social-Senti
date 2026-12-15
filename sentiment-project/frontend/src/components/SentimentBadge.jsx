@@ -18,10 +18,10 @@ export const SENTIMENT_STYLES = {
     chartStroke: "#FBBF24",
   },
   Negative: {
-    badge: "bg-[#EF4444]/20 text-[#F87171] border-[#EF4444]/45",
-    bar: "bg-[#EF4444]",
-    chartColor: "#EF4444",
-    chartStroke: "#F87171",
+    badge: "bg-[#FF1244]/20 text-[#FB7185] border-[#FF1244]/45",
+    bar: "bg-[#FF1244]",
+    chartColor: "#FF1244",
+    chartStroke: "#FB7185",
   },
 };
 
