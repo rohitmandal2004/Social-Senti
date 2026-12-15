@@ -1,0 +1,32 @@
+# Multi-stage production Dockerfile for VibeLens (React + FastAPI + TensorFlow)
+
+FROM node:20-alpine AS frontend-builder
+WORKDIR /app/frontend
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM python:3.11-slim AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    TF_CPP_MIN_LOG_LEVEL=2 \
+    PORT=8005
+
+WORKDIR /app
+
+COPY backend/requirements.txt ./backend/requirements.txt
+RUN pip install --no-cache-dir -r backend/requirements.txt
+
+COPY backend/ ./backend/
+COPY ml/preprocess.py ./ml/preprocess.py
+COPY ml/.nltk_data ./ml/.nltk_data
+COPY ml/artifacts ./ml/artifacts
+COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
+
+EXPOSE 8005
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.getenv(\"PORT\", \"8005\")}/health')" || exit 1
+
+CMD ["sh", "-c", "uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8005}"]

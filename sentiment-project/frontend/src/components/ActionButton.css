@@ -1,0 +1,294 @@
+/*
+From Uiverse.io by dexter-st - https://uiverse.io/dexter-st/young-newt-20
+MIT License, Copyright (c) dexter-st
+*/
+
+.uiverse-gen-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.uiverse-gen-btn {
+  --border-radius: 24px;
+  --padding: 4px;
+  --transition: 0.4s;
+  --button-color: #ff1244;
+  --highlight-color-hue: 347deg;
+
+  position: relative;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0.55em 1.15em 0.55em 1.05em;
+  font-family: "Plus Jakarta Sans", "Poppins", "Inter", "Segoe UI", sans-serif;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #ffffff;
+
+  background-color: var(--button-color);
+  background-image: linear-gradient(135deg, #ff4d6d 0%, #ff1244 50%, #e11d48 100%);
+
+  box-shadow:
+    inset 0px 1px 1px rgba(255, 255, 255, 0.55),
+    inset 0px 2px 3px rgba(255, 215, 225, 0.30),
+    inset 0px 6px 10px rgba(255, 255, 255, 0.12),
+    0px 6px 22px -4px rgba(255, 24, 76, 0.62),
+    0px 2px 6px -2px rgba(0, 0, 0, 0.35);
+
+  border: solid 1px rgba(255, 255, 255, 0.36);
+  border-radius: var(--border-radius);
+  cursor: pointer;
+
+  transition:
+    box-shadow var(--transition),
+    border var(--transition),
+    background-color var(--transition),
+    opacity 0.2s ease;
+}
+
+.uiverse-gen-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.uiverse-gen-btn::before {
+  content: "";
+  position: absolute;
+  top: calc(0px - var(--padding));
+  left: calc(0px - var(--padding));
+  width: calc(100% + var(--padding) * 2);
+  height: calc(100% + var(--padding) * 2);
+  border-radius: calc(var(--border-radius) + var(--padding));
+  pointer-events: none;
+  background-image: linear-gradient(
+    0deg,
+    rgba(225, 29, 72, 0.18),
+    rgba(244, 63, 94, 0.28)
+  );
+
+  z-index: -1;
+  transition:
+    box-shadow var(--transition),
+    filter var(--transition);
+  box-shadow:
+    0 -8px 8px -6px rgba(244, 63, 94, 0) inset,
+    0 -16px 16px -8px rgba(225, 29, 72, 0) inset,
+    1px 1px 1px rgba(255, 255, 255, 0.42),
+    -1px -1px 1px rgba(225, 29, 72, 0.16);
+}
+
+.uiverse-gen-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(
+    0deg,
+    #fff,
+    hsl(var(--highlight-color-hue), 100%, 70%),
+    hsla(var(--highlight-color-hue), 100%, 70%, 50%),
+    8%,
+    transparent
+  );
+  background-position: 0 0;
+  opacity: 0;
+  transition:
+    opacity var(--transition),
+    filter var(--transition);
+}
+
+.uiverse-gen-letter {
+  position: relative;
+  display: inline-block;
+  color: rgba(255, 240, 220, 0.78);
+  animation: uiverse-gen-letter-anim 2s ease-in-out infinite;
+  transition:
+    color var(--transition),
+    text-shadow var(--transition),
+    opacity var(--transition);
+}
+
+@keyframes uiverse-gen-letter-anim {
+  50% {
+    text-shadow: 0 0 4px rgba(255, 236, 203, 0.75);
+    color: #ffffff;
+  }
+}
+
+.uiverse-gen-svg {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin-right: 0.5rem;
+  fill: #ffeccb;
+  animation: uiverse-gen-flicker 2s linear infinite;
+  animation-delay: 0.5s;
+  filter: drop-shadow(0 0 2px rgba(255, 169, 123, 0.75));
+  transition:
+    fill var(--transition),
+    filter var(--transition),
+    opacity var(--transition);
+}
+
+@keyframes uiverse-gen-flicker {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.uiverse-gen-txt-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6.4em;
+  white-space: nowrap;
+}
+
+.uiverse-gen-txt-1,
+.uiverse-gen-txt-2 {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.uiverse-gen-txt-1 {
+  animation: uiverse-gen-appear-anim 1s ease-in-out forwards;
+}
+
+.uiverse-gen-txt-2 {
+  opacity: 0;
+}
+
+@keyframes uiverse-gen-appear-anim {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.uiverse-gen-btn:focus .uiverse-gen-txt-1,
+.uiverse-gen-btn[data-loading="true"] .uiverse-gen-txt-1 {
+  animation: uiverse-gen-opacity-anim 0.3s ease-in-out forwards;
+  animation-delay: 1s;
+}
+
+.uiverse-gen-btn:focus .uiverse-gen-txt-2,
+.uiverse-gen-btn[data-loading="true"] .uiverse-gen-txt-2 {
+  animation: uiverse-gen-opacity-anim 0.3s ease-in-out reverse forwards;
+  animation-delay: 1s;
+}
+
+@keyframes uiverse-gen-opacity-anim {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.uiverse-gen-btn:focus .uiverse-gen-letter,
+.uiverse-gen-btn[data-loading="true"] .uiverse-gen-letter {
+  animation:
+    uiverse-gen-focused-letter-anim 1s ease-in-out forwards,
+    uiverse-gen-letter-anim 1.2s ease-in-out infinite;
+  animation-delay: 0s, 1s;
+}
+
+@keyframes uiverse-gen-focused-letter-anim {
+  0%,
+  100% {
+    filter: blur(0px);
+  }
+  50% {
+    transform: scale(2);
+    filter: blur(10px) brightness(150%)
+      drop-shadow(-36px 12px 12px hsl(var(--highlight-color-hue), 100%, 70%));
+  }
+}
+
+.uiverse-gen-btn:focus .uiverse-gen-svg,
+.uiverse-gen-btn[data-loading="true"] .uiverse-gen-svg {
+  animation-duration: 1.2s;
+  animation-delay: 0.2s;
+}
+
+.uiverse-gen-btn:focus::before,
+.uiverse-gen-btn[data-loading="true"]::before {
+  box-shadow:
+    0 -8px 12px -6px #fff3 inset,
+    0 -16px 16px -8px hsla(var(--highlight-color-hue), 100%, 70%, 20%) inset,
+    1px 1px 1px #fff3,
+    2px 2px 2px #fff1,
+    -1px -1px 1px #0002,
+    -2px -2px 2px #0001;
+}
+
+.uiverse-gen-btn:focus::after,
+.uiverse-gen-btn[data-loading="true"]::after {
+  opacity: 0.6;
+  mask-image: linear-gradient(0deg, #fff, transparent);
+  filter: brightness(100%);
+}
+
+.uiverse-gen-btn:active:not(:disabled) {
+  border: solid 1px hsla(var(--highlight-color-hue), 100%, 80%, 70%);
+  background-color: hsla(var(--highlight-color-hue), 50%, 20%, 0.5);
+}
+
+.uiverse-gen-btn:active:not(:disabled)::before {
+  box-shadow:
+    0 -8px 12px -6px #fffa inset,
+    0 -16px 16px -8px hsla(var(--highlight-color-hue), 100%, 70%, 80%) inset,
+    1px 1px 1px #fff4,
+    2px 2px 2px #fff2,
+    -1px -1px 1px #0002,
+    -2px -2px 2px #0001;
+}
+
+.uiverse-gen-btn:active:not(:disabled)::after {
+  opacity: 1;
+  mask-image: linear-gradient(0deg, #fff, transparent);
+  filter: brightness(200%);
+}
+
+.uiverse-gen-btn:active:not(:disabled) .uiverse-gen-letter {
+  text-shadow: 0 0 1px hsla(var(--highlight-color-hue), 100%, 90%, 90%);
+  animation: none;
+}
+
+.uiverse-gen-btn:hover:not(:disabled) {
+  border: solid 1px hsla(var(--highlight-color-hue), 100%, 80%, 40%);
+}
+
+.uiverse-gen-btn:hover:not(:disabled)::before {
+  box-shadow:
+    0 -8px 8px -6px #fffa inset,
+    0 -16px 16px -8px hsla(var(--highlight-color-hue), 100%, 70%, 30%) inset,
+    1px 1px 1px #fff2,
+    2px 2px 2px #fff1,
+    -1px -1px 1px #0002,
+    -2px -2px 2px #0001;
+}
+
+.uiverse-gen-btn:hover:not(:disabled)::after {
+  opacity: 1;
+  mask-image: linear-gradient(0deg, #fff, transparent);
+}
+
+.uiverse-gen-btn:hover:not(:disabled) .uiverse-gen-svg {
+  fill: #fff;
+  filter: drop-shadow(0 0 3px hsl(var(--highlight-color-hue), 100%, 70%))
+    drop-shadow(0 -4px 6px #0009);
+  animation: none;
+}

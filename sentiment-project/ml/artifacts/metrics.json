@@ -1,0 +1,288 @@
+{
+  "sources_used": [
+    {
+      "platform": "Hindi",
+      "rows_before_cleaning": 2497,
+      "rows_after_cleaning": 2480
+    },
+    {
+      "platform": "Hinglish-YT",
+      "rows_before_cleaning": 3181,
+      "rows_after_cleaning": 3175
+    },
+    {
+      "platform": "Twitter",
+      "rows_before_cleaning": 20000,
+      "rows_after_cleaning": 19970
+    },
+    {
+      "platform": "YouTube",
+      "rows_before_cleaning": 19319,
+      "rows_after_cleaning": 19265
+    }
+  ],
+  "rows_before_cleaning": 44997,
+  "rows_after_cleaning": 44890,
+  "splits": {
+    "train": 32320,
+    "val": 3592,
+    "test": 8978
+  },
+  "train_size": 32320,
+  "val_size": 3592,
+  "test_size": 8978,
+  "platform_label_counts": {
+    "Hindi": {
+      "Negative": 351,
+      "Neutral": 984,
+      "Positive": 1145,
+      "total": 2480
+    },
+    "Hinglish-YT": {
+      "Negative": 1417,
+      "Neutral": 767,
+      "Positive": 991,
+      "total": 3175
+    },
+    "Twitter": {
+      "Negative": 3793,
+      "Neutral": 9155,
+      "Positive": 7022,
+      "total": 19970
+    },
+    "YouTube": {
+      "Negative": 6718,
+      "Neutral": 6113,
+      "Positive": 6434,
+      "total": 19265
+    }
+  },
+  "maxlen": 27,
+  "vocab_size": 25000,
+  "vocab_limit": 25000,
+  "unique_train_words": 38056,
+  "majority_class_rate": 0.3791,
+  "accuracy": 0.6275,
+  "macro_f1": 0.6258,
+  "weighted_f1": 0.6277,
+  "per_class": {
+    "Negative": {
+      "precision": 0.5974,
+      "recall": 0.5892,
+      "f1": 0.5933,
+      "support": 2456
+    },
+    "Neutral": {
+      "precision": 0.6016,
+      "recall": 0.6175,
+      "f1": 0.6095,
+      "support": 3404
+    },
+    "Positive": {
+      "precision": 0.6809,
+      "recall": 0.6687,
+      "f1": 0.6748,
+      "support": 3118
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "Negative",
+      "Neutral",
+      "Positive"
+    ],
+    "raw": [
+      [
+        1447,
+        722,
+        287
+      ],
+      [
+        612,
+        2102,
+        690
+      ],
+      [
+        363,
+        670,
+        2085
+      ]
+    ],
+    "normalized": [
+      [
+        0.5892,
+        0.294,
+        0.1169
+      ],
+      [
+        0.1798,
+        0.6175,
+        0.2027
+      ],
+      [
+        0.1164,
+        0.2149,
+        0.6687
+      ]
+    ]
+  },
+  "baseline": {
+    "model": "TF-IDF (1-2 grams, 30k) + LogisticRegression",
+    "accuracy": 0.635,
+    "macro_f1": 0.6351,
+    "weighted_f1": 0.6355,
+    "per_class": {
+      "Negative": {
+        "precision": 0.589,
+        "recall": 0.6523,
+        "f1": 0.619,
+        "support": 2456
+      },
+      "Neutral": {
+        "precision": 0.6192,
+        "recall": 0.6028,
+        "f1": 0.6109,
+        "support": 3404
+      },
+      "Positive": {
+        "precision": 0.6953,
+        "recall": 0.6565,
+        "f1": 0.6754,
+        "support": 3118
+      }
+    }
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 0.9079,
+      "accuracy": 0.5688,
+      "val_loss": 0.8045,
+      "val_accuracy": 0.632,
+      "learning_rate": 0.0010000000474974513
+    },
+    {
+      "epoch": 2,
+      "loss": 0.6767,
+      "accuracy": 0.7143,
+      "val_loss": 0.8352,
+      "val_accuracy": 0.6381,
+      "learning_rate": 0.0010000000474974513
+    },
+    {
+      "epoch": 3,
+      "loss": 0.4981,
+      "accuracy": 0.8039,
+      "val_loss": 0.9571,
+      "val_accuracy": 0.6303,
+      "learning_rate": 0.0005000000237487257
+    },
+    {
+      "epoch": 4,
+      "loss": 0.3953,
+      "accuracy": 0.8495,
+      "val_loss": 1.0861,
+      "val_accuracy": 0.6231,
+      "learning_rate": 0.0002500000118743628
+    }
+  ],
+  "per_platform": {
+    "Hindi": {
+      "test_size": 496,
+      "lstm_accuracy": 0.7056,
+      "lstm_macro_f1": 0.6301,
+      "baseline_accuracy": 0.6653,
+      "baseline_macro_f1": 0.6198
+    },
+    "Hinglish-YT": {
+      "test_size": 634,
+      "lstm_accuracy": 0.6404,
+      "lstm_macro_f1": 0.6085,
+      "baseline_accuracy": 0.6656,
+      "baseline_macro_f1": 0.633
+    },
+    "Twitter": {
+      "test_size": 3994,
+      "lstm_accuracy": 0.6214,
+      "lstm_macro_f1": 0.5968,
+      "baseline_accuracy": 0.6267,
+      "baseline_macro_f1": 0.6063
+    },
+    "YouTube": {
+      "test_size": 3854,
+      "lstm_accuracy": 0.6217,
+      "lstm_macro_f1": 0.6196,
+      "baseline_accuracy": 0.6347,
+      "baseline_macro_f1": 0.6304
+    }
+  },
+  "sanity_checks": [
+    {
+      "text": "this is good",
+      "cleaned_text": "good",
+      "predicted": "Positive",
+      "confidence": 0.7651,
+      "probabilities": {
+        "Negative": 0.102,
+        "Neutral": 0.1329,
+        "Positive": 0.7651
+      }
+    },
+    {
+      "text": "this is not good",
+      "cleaned_text": "not_good",
+      "predicted": "Positive",
+      "confidence": 0.4323,
+      "probabilities": {
+        "Negative": 0.3808,
+        "Neutral": 0.1869,
+        "Positive": 0.4323
+      }
+    },
+    {
+      "text": "this is bad",
+      "cleaned_text": "bad",
+      "predicted": "Negative",
+      "confidence": 0.6104,
+      "probabilities": {
+        "Negative": 0.6104,
+        "Neutral": 0.2732,
+        "Positive": 0.1164
+      }
+    },
+    {
+      "text": "this is not bad",
+      "cleaned_text": "not_bad",
+      "predicted": "Negative",
+      "confidence": 0.7646,
+      "probabilities": {
+        "Negative": 0.7646,
+        "Neutral": 0.1872,
+        "Positive": 0.0482
+      }
+    },
+    {
+      "text": "worked first try, you're a legend",
+      "cleaned_text": "worked first try legend",
+      "predicted": "Positive",
+      "confidence": 0.508,
+      "probabilities": {
+        "Negative": 0.1558,
+        "Neutral": 0.3362,
+        "Positive": 0.508
+      }
+    },
+    {
+      "text": "what song is playing at the start?",
+      "cleaned_text": "song playing start question_mark",
+      "predicted": "Neutral",
+      "confidence": 0.7401,
+      "probabilities": {
+        "Negative": 0.15,
+        "Neutral": 0.7401,
+        "Positive": 0.11
+      }
+    }
+  ],
+  "warnings": []
+}

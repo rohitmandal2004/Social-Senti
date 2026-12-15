@@ -1,0 +1,67 @@
+=== Phase 1: Multi-Platform Sentiment LSTM Training ===
+Loaded 44,997 rows from C:\Users\rohit\OneDrive\Desktop\Social-Senti\sentiment-project\ml\data\combined.csv
+Applying shared clean() preprocessing to all comments...
+Cleaning summary: 44,997 before -> 44,980 non-empty -> 44,890 unique cleaned rows.
+Dataset splits: train=32,320, val=3,592, test=8,978
+Fitted Keras Tokenizer on TRAIN only: unique_words=38,056, vocab_size=25,000 (limit=25,000).
+Train token length 95th percentile = 27 -> MAXLEN = 27 (clipped 20..100)
+Balanced train class weights: Negative(0)=1.219, Neutral(1)=0.879, Positive(2)=0.960
+
+Training TensorFlow LSTM model...
+Saved trained LSTM model to C:\Users\rohit\OneDrive\Desktop\Social-Senti\sentiment-project\ml\artifacts\sentiment_lstm.keras
+
+Training TF-IDF (1-2 grams, 40k) + LogisticRegression baseline on same split...
+Saved TF-IDF + LogisticRegression baseline to C:\Users\rohit\OneDrive\Desktop\Social-Senti\sentiment-project\ml\artifacts\baseline.pkl
+
+=== LSTM Classification Report (Test Set) ===
+              precision    recall  f1-score   support
+
+    Negative     0.5974    0.5892    0.5933      2456
+     Neutral     0.6016    0.6175    0.6095      3404
+    Positive     0.6809    0.6687    0.6748      3118
+
+    accuracy                         0.6275      8978
+   macro avg     0.6267    0.6251    0.6258      8978
+weighted avg     0.6280    0.6275    0.6277      8978
+LSTM Overall Accuracy: 0.6275 | Macro F1: 0.6258 | Weighted F1: 0.6277
+
+=== TF-IDF + Logistic Regression Baseline Report (Test Set) ===
+              precision    recall  f1-score   support
+
+    Negative     0.5890    0.6523    0.6190      2456
+     Neutral     0.6192    0.6028    0.6109      3404
+    Positive     0.6953    0.6565    0.6754      3118
+
+    accuracy                         0.6350      8978
+   macro avg     0.6345    0.6372    0.6351      8978
+weighted avg     0.6374    0.6350    0.6355      8978
+Baseline Overall Accuracy: 0.6350 | Macro F1: 0.6351 | Weighted F1: 0.6355
+
+=== Per-Platform Test Performance ===
+Platform       |  Test N |  LSTM Acc | LSTM Macro F1 |  Base Acc | Base Macro F1
+--------------------------------------------------------------------------------
+Hindi          |     496 |    0.7056 |        0.6301 |    0.6653 |        0.6198
+Hinglish-YT    |     634 |    0.6404 |        0.6085 |    0.6656 |        0.6330
+Twitter        |   3,994 |    0.6214 |        0.5968 |    0.6267 |        0.6063
+YouTube        |   3,854 |    0.6217 |        0.6196 |    0.6347 |        0.6304
+
+Saved 40 misclassified test predictions to C:\Users\rohit\OneDrive\Desktop\Social-Senti\sentiment-project\ml\artifacts\misclassified.csv
+
+=== Sanity Check Sentences (LSTM) ===
+  'this is good'
+    -> cleaned='good' | predicted=Positive (76.5%) [Neg=0.10, Neu=0.13, Pos=0.77]
+  'this is not good'
+    -> cleaned='not_good' | predicted=Positive (43.2%) [Neg=0.38, Neu=0.19, Pos=0.43]
+  'this is bad'
+    -> cleaned='bad' | predicted=Negative (61.0%) [Neg=0.61, Neu=0.27, Pos=0.12]
+  'this is not bad'
+    -> cleaned='not_bad' | predicted=Negative (76.5%) [Neg=0.76, Neu=0.19, Pos=0.05]
+  'worked first try, you're a legend'
+    -> cleaned='worked first try legend' | predicted=Positive (50.8%) [Neg=0.16, Neu=0.34, Pos=0.51]
+  'what song is playing at the start?'
+    -> cleaned='song playing start question_mark' | predicted=Neutral (74.0%) [Neg=0.15, Neu=0.74, Pos=0.11]
+
+=== Automated Quality Checks ===
+All quality checks passed (majority-class rate=0.3791, Neutral F1=0.6095).
+
+Saved metrics JSON to C:\Users\rohit\OneDrive\Desktop\Social-Senti\sentiment-project\ml\artifacts\metrics.json

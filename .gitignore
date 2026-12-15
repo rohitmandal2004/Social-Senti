@@ -1,0 +1,19 @@
+# Python virtual environments & caches
+.venv/
+**/.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+
+# Node & Vite build outputs
+node_modules/
+**/node_modules/
+sentiment-project/frontend/dist/
+
+# Environment & local tooling
+.env
+*.log
+.agent/
+.impeccable/
