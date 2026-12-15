@@ -11,7 +11,7 @@ FROM python:3.11-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     TF_CPP_MIN_LOG_LEVEL=2 \
-    PORT=8005
+    PORT=7860
 
 WORKDIR /app
 
@@ -24,9 +24,9 @@ COPY ml/.nltk_data ./ml/.nltk_data
 COPY ml/artifacts ./ml/artifacts
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
-EXPOSE 8005
+EXPOSE 7860
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.getenv(\"PORT\", \"8005\")}/health')" || exit 1
+  CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.getenv(\"PORT\", \"7860\")}/health')" || exit 1
 
-CMD ["sh", "-c", "uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8005}"]
+CMD ["sh", "-c", "uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-7860}"]

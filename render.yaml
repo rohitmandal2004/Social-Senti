@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: vibelens-sentiment
+    runtime: docker
+    plan: free
+    rootDir: sentiment-project
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "7860"
+      - key: TF_CPP_MIN_LOG_LEVEL
+        value: "2"
