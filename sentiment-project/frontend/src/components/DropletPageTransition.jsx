@@ -18,10 +18,16 @@ export default function DropletPageTransition({ children }) {
     if (!wrapEl) return;
 
     wrapEl.getAnimations?.().forEach((a) => a.cancel());
-    wrapEl.animate([{ opacity: 0.65 }, { opacity: 1 }], {
-      duration: 160,
-      easing: "cubic-bezier(0.23, 1, 0.32, 1)",
-    });
+    wrapEl.animate(
+      [
+        { opacity: 0.35, transform: "translate3d(0, 6px, 0)" },
+        { opacity: 1, transform: "translate3d(0, 0, 0)" },
+      ],
+      {
+        duration: 220,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      }
+    );
   }, [location.pathname]);
 
   return (

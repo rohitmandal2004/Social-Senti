@@ -18,8 +18,53 @@ const HowItWorksPage = lazy(() => import("./pages/HowItWorksPage"));
 
 function RouteLoadingFallback() {
   return (
-    <div className="editorial-card p-8 text-center font-mono text-xs uppercase tracking-[0.08em] text-[#94A3B8]">
-      Loading view...
+    <div className="space-y-6 sm:space-y-8 animate-fade-up" aria-busy="true" aria-label="Loading view">
+      {/* Hero Skeleton */}
+      <div className="glass-hero p-5 sm:p-8 lg:p-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="h-6 w-48 rounded-full skeleton-pulse" />
+            <div className="h-10 sm:h-12 w-3/4 rounded-xl skeleton-pulse" />
+            <div className="h-4 w-full max-w-xl rounded-full skeleton-pulse" />
+            <div className="h-4 w-2/3 rounded-full skeleton-pulse" />
+            <div className="flex gap-2 pt-2">
+              <div className="h-7 w-24 rounded-full skeleton-pulse" />
+              <div className="h-7 w-24 rounded-full skeleton-pulse" />
+              <div className="h-7 w-24 rounded-full skeleton-pulse" />
+            </div>
+          </div>
+          <div className="lg:col-span-5 glass-well rounded-2xl p-4 sm:p-5 space-y-3">
+            <div className="h-4 w-32 rounded-full skeleton-pulse" />
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="h-16 rounded-xl skeleton-pulse" />
+              <div className="h-16 rounded-xl skeleton-pulse" />
+              <div className="h-16 rounded-xl skeleton-pulse" />
+              <div className="h-16 rounded-xl skeleton-pulse" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Workbench / Content Grid Skeleton */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+        <div className="lg:col-span-7 editorial-card p-5 sm:p-6 space-y-4">
+          <div className="h-5 w-40 rounded-full skeleton-pulse" />
+          <div className="h-36 w-full rounded-2xl skeleton-pulse" />
+          <div className="flex justify-between items-center">
+            <div className="h-4 w-32 rounded-full skeleton-pulse" />
+            <div className="h-10 w-36 rounded-full skeleton-pulse" />
+          </div>
+        </div>
+        <div className="lg:col-span-5 editorial-card p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="h-6 w-28 rounded-full skeleton-pulse" />
+            <div className="w-16 h-16 rounded-full skeleton-pulse" />
+          </div>
+          <div className="h-3 w-full rounded-full skeleton-pulse" />
+          <div className="h-3 w-4/5 rounded-full skeleton-pulse" />
+          <div className="h-14 w-full rounded-xl skeleton-pulse" />
+        </div>
+      </div>
     </div>
   );
 }
@@ -62,6 +107,16 @@ class AppErrorBoundary extends Component {
 
 export default function App() {
   const [apiHealthy, setApiHealthy] = useState(null);
+
+  // Prefetch lazy route chunks on idle so tab switching feels instantaneous
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      import("./pages/BatchPage");
+      import("./pages/PerformancePage");
+      import("./pages/HowItWorksPage");
+    }, 900);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Ensure any previously persisted dark mode class is cleared
   useEffect(() => {

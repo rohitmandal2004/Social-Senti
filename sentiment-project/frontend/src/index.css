@@ -19,9 +19,10 @@
   html {
     font-family: "Plus Jakarta Sans", "Helvetica Neue", sans-serif;
     line-height: 1.6;
-    background-color: #0A0D12;
+    background-color: #090C10;
     color: #F1F5F9;
     scroll-behavior: smooth;
+    overscroll-behavior-y: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -283,19 +284,24 @@
   animation: gentleFadeUp 260ms var(--ease-out) both;
 }
 
-@keyframes shimmerPulse {
-  0%,
-  100% {
-    opacity: 0.45;
+@keyframes shimmerSlide {
+  0% {
+    background-position: 200% 0;
   }
-  50% {
-    opacity: 0.85;
+  100% {
+    background-position: -200% 0;
   }
 }
 
 .skeleton-pulse {
-  animation: shimmerPulse 1.3s ease-in-out infinite;
-  background: rgba(255, 169, 123, 0.28);
+  background: linear-gradient(
+    110deg,
+    rgba(23, 29, 40, 0.88) 25%,
+    rgba(51, 65, 85, 0.78) 45%,
+    rgba(23, 29, 40, 0.88) 65%
+  );
+  background-size: 200% 100%;
+  animation: shimmerSlide 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 /* Seamless native-refresh-rate GPU marquee carousel */
