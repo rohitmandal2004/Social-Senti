@@ -1453,13 +1453,18 @@ export default function AnalyzePage({ onApiStatusChange }) {
       )}
 
       {/* Expandable Browse Examples Panel (Platform Tabs — no duplication with Quick Presets) */}
-      <section className="editorial-card p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 className="font-bold tracking-tight text-lg sm:text-xl text-[#F1F5F9]">
-              Browse Examples Library
-            </h2>
-            <p className="text-xs sm:text-sm text-[#A3B3C6]">
+      <section className="editorial-card p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="font-bold tracking-tight text-xl sm:text-2xl text-[#F1F5F9]">
+                Browse Examples Library
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/10 font-mono text-[11px] text-[#94A3B8]">
+                {EXAMPLE_GROUPS.length} platforms
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-[#94A3B8]">
               Platform labels are style hints only — the model never uses platform as an input feature.
             </p>
           </div>
@@ -1468,19 +1473,33 @@ export default function AnalyzePage({ onApiStatusChange }) {
             aria-expanded={browseExamplesOpen}
             aria-controls="browse-examples-panel"
             onClick={() => setBrowseExamplesOpen((v) => !v)}
-            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-full bg-[#171C26] border border-white/15 text-xs sm:text-sm font-medium text-[#E2E8F0] hover:text-white hover:border-white/35 transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-full bg-white/[0.05] border border-white/15 text-xs sm:text-sm font-medium text-[#E2E8F0] hover:text-white hover:bg-white/[0.09] hover:border-white/30 transition-all shrink-0"
           >
             <span>{browseExamplesOpen ? "Hide examples" : "Browse examples"}</span>
-            <span aria-hidden="true">{browseExamplesOpen ? "▲" : "▼"}</span>
+            <svg
+              className={`w-4 h-4 text-[#94A3B8] transition-transform duration-200 ${
+                browseExamplesOpen ? "rotate-180" : ""
+              }`}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
         </div>
 
         {browseExamplesOpen && (
-          <div id="browse-examples-panel" className="space-y-4 pt-2 border-t border-white/10 animate-fade-up">
+          <div
+            id="browse-examples-panel"
+            className="space-y-4 pt-4 border-t border-white/10 animate-fade-up"
+          >
             <div
               role="tablist"
               aria-label="Example platforms"
-              className="flex flex-wrap gap-2"
+              className="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-[#0B0E14]/90 border border-white/10 max-w-full"
             >
               {EXAMPLE_GROUPS.map((grp) => {
                 const selected = activeExamplePlatform === grp.platform;
@@ -1491,15 +1510,15 @@ export default function AnalyzePage({ onApiStatusChange }) {
                     role="tab"
                     aria-selected={selected}
                     onClick={() => setActiveExamplePlatform(grp.platform)}
-                    className={`inline-flex items-center gap-2 px-3.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${
+                    className={`inline-flex items-center gap-2 px-3.5 min-h-[42px] rounded-xl text-xs sm:text-[13px] font-medium border transition-all ${
                       selected
-                        ? "bg-[#1E293B] text-white border-[#38BDF8]"
-                        : "bg-[#0B0E14] text-[#CBD5E1] border-white/10 hover:text-white hover:border-white/25"
+                        ? "bg-[#FF1244]/15 text-white border-[#FF1244]/60 shadow-[0_0_18px_-6px_rgba(255,18,68,0.6)]"
+                        : "bg-transparent text-[#94A3B8] border-transparent hover:text-white hover:bg-white/[0.05]"
                     }`}
                   >
                     <PlatformLogo
                       platform={grp.platform}
-                      className="w-4 h-4 shrink-0"
+                      className="w-[18px] h-[18px] shrink-0"
                       idSuffix={`tab-${grp.platform}`}
                     />
                     <span>{grp.platform}</span>
@@ -1514,33 +1533,49 @@ export default function AnalyzePage({ onApiStatusChange }) {
               <div
                 key={`panel-${grp.platform}`}
                 role="tabpanel"
-                className="grid grid-cols-1 md:grid-cols-2 gap-3"
+                className="grid grid-cols-1 md:grid-cols-2 gap-3.5"
               >
                 {grp.items.map((item) => (
                   <button
                     key={item.label}
                     type="button"
                     onClick={() => handleSelectExample(grp, item)}
-                    className="glass-well w-full text-left rounded-xl hover:border-[#38BDF8]/60 hover:bg-[#171D28] p-4 space-y-1.5 min-h-[44px]"
+                    className="group relative w-full text-left rounded-2xl bg-[#111622]/90 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-[#FF1244]/50 hover:bg-[#151C2B] hover:-translate-y-0.5 transition-all duration-200 p-4 sm:p-5 flex flex-col justify-between gap-3.5 min-h-[44px]"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-[#F1F5F9]">
-                        {item.label}
-                      </span>
-                      {item.warningTag && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#F59E0B]/20 text-[#FBBF24] border border-[#F59E0B]/45">
-                          {item.warningTag}
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-2 text-sm sm:text-[15px] font-semibold text-[#F1F5F9] group-hover:text-white">
+                          <PlatformLogo
+                            platform={grp.platform}
+                            className="w-4 h-4 shrink-0 opacity-90"
+                            idSuffix={`card-${grp.platform}-${item.label}`}
+                          />
+                          <span>{item.label}</span>
                         </span>
-                      )}
-                      {item.highlightTag && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#22C55E]/20 text-[#4ADE80] border border-[#22C55E]/45">
-                          {item.highlightTag}
-                        </span>
-                      )}
+                        {item.warningTag && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.06em] bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/40">
+                            {item.warningTag}
+                          </span>
+                        )}
+                        {item.highlightTag && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.06em] bg-[#22C55E]/15 text-[#4ADE80] border border-[#22C55E]/40">
+                            {item.highlightTag}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+                        &ldquo;{item.text}&rdquo;
+                      </p>
                     </div>
-                    <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
-                      &ldquo;{item.text}&rdquo;
-                    </p>
+
+                    <div className="flex items-center justify-between pt-2.5 border-t border-white/[0.06] text-[11px] font-mono">
+                      <span className="text-[#64748B] group-hover:text-[#94A3B8] transition-colors">
+                        Style hint: {grp.platform}
+                      </span>
+                      <span className="text-[#94A3B8] group-hover:text-[#FF4D73] transition-colors">
+                        Load &amp; analyze →
+                      </span>
+                    </div>
                   </button>
                 ))}
               </div>
