@@ -278,10 +278,6 @@ export default function AnalyzePage({ onApiStatusChange }) {
   const [telemetry, setTelemetry] = useState(null);
   const [validationError, setValidationError] = useState("");
   const [backendDownMsg, setBackendDownMsg] = useState("");
-  const [liveMode, setLiveMode] = useState(false);
-  const [compareMode, setCompareMode] = useState(false);
-  const [compareText, setCompareText] = useState("");
-  const [compareResult, setCompareResult] = useState(null);
   const [latencyMs, setLatencyMs] = useState(null);
   const [showTechDetails, setShowTechDetails] = useState(false);
   const [browseExamplesOpen, setBrowseExamplesOpen] = useState(false);
@@ -376,18 +372,6 @@ export default function AnalyzePage({ onApiStatusChange }) {
       setValidationError(`Comment must be ${MAX_CHARS} characters or fewer.`);
       return;
     }
-    if (compareMode && !compareText.trim()) {
-      setValidationError(
-        "Enter Comment B to compare against Comment A, or turn off Compare A/B."
-      );
-      return;
-    }
-    if (compareMode && compareText.length > MAX_CHARS) {
-      setValidationError(
-        `Comment B must be ${MAX_CHARS} characters or fewer.`
-      );
-      return;
-    }
 
     setLoading(true);
     setValidationError("");
@@ -395,16 +379,11 @@ export default function AnalyzePage({ onApiStatusChange }) {
 
     try {
       const t0 = performance.now();
-      const shouldCompare = compareMode && compareText.trim().length > 0;
-      const [data, dataB] = await Promise.all([
-        predictSingleComment(inputText),
-        shouldCompare ? predictSingleComment(compareText) : Promise.resolve(null),
-      ]);
+      const data = await predictSingleComment(inputText);
       const elapsed = Math.max(1, Math.round(performance.now() - t0));
       setLatencyMs(elapsed);
       lastAnalyzedRef.current = trimmed;
       setResult(data);
-      setCompareResult(dataB);
       const activeHint =
         hintOverride !== undefined ? hintOverride : selectedHint;
       setRecentHistory((prev) => {
@@ -510,19 +489,6 @@ export default function AnalyzePage({ onApiStatusChange }) {
     a.click();
     URL.revokeObjectURL(url);
   }
-
-  useEffect(() => {
-    if (!liveMode) return;
-    const trimmed = text.trim();
-    if (!trimmed || text.length > MAX_CHARS) return;
-    if (trimmed === lastAnalyzedRef.current) return;
-
-    const timer = setTimeout(() => {
-      runPrediction(text);
-    }, 380);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, liveMode]);
 
   const charCount = text.length;
   const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
@@ -864,34 +830,6 @@ export default function AnalyzePage({ onApiStatusChange }) {
               <HoldButton
                 size="sm"
                 radius={999}
-                holdTime={700}
-                fillColor={compareMode ? "#22c55e" : "#2563eb"}
-                doneLabel={compareMode ? "Off" : "A/B On"}
-                onHold={() => {
-                  setCompareMode((v) => !v);
-                  if (compareMode) setCompareResult(null);
-                }}
-                onTap={() => {
-                  setCompareMode((v) => !v);
-                  if (compareMode) setCompareResult(null);
-                }}
-              >
-                {compareMode ? "Compare A/B (On)" : "Compare A/B"}
-              </HoldButton>
-              <HoldButton
-                size="sm"
-                radius={999}
-                holdTime={700}
-                fillColor={liveMode ? "#dc3745" : "#22c55e"}
-                doneLabel={liveMode ? "Paused" : "Live On"}
-                onHold={() => setLiveMode((v) => !v)}
-                onTap={() => setLiveMode((v) => !v)}
-              >
-                {liveMode ? "Live (On)" : "Live"}
-              </HoldButton>
-              <HoldButton
-                size="sm"
-                radius={999}
                 holdTime={650}
                 fillColor="#2563eb"
                 doneLabel="Loaded"
@@ -917,7 +855,7 @@ export default function AnalyzePage({ onApiStatusChange }) {
           <div className="p-4 sm:p-6 space-y-4">
             <textarea
               id="comment-input"
-              rows={compareMode ? 3 : 5}
+              rows={5}
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
@@ -927,23 +865,6 @@ export default function AnalyzePage({ onApiStatusChange }) {
               placeholder="Paste a YouTube comment, Tweet, Facebook post, Instagram caption, or product review..."
               className="glass-well w-full rounded-2xl px-4 py-3.5 text-sm sm:text-base text-[#F1F5F9] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#E00000]/30 focus:border-[#E00000]/50 resize-y"
             />
-
-            {compareMode && (
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] font-mono text-[#94A3B8] px-1">
-                  <span>COMMENT B (A/B COMPARISON)</span>
-                  <span>{compareText.length}/{MAX_CHARS}</span>
-                </div>
-                <textarea
-                  rows={3}
-                  value={compareText}
-                  onChange={(e) => setCompareText(e.target.value.slice(0, MAX_CHARS))}
-                  onKeyDown={handleKeyDown}
-                  placeholder="Enter Comment B to compare sentiment & probability delta against Comment A..."
-                  className="glass-well w-full rounded-2xl px-4 py-3 text-sm text-[#F1F5F9] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/35 focus:border-[#38BDF8]/50 resize-y"
-                />
-              </div>
-            )}
 
             {validationError && (
               <div className="rounded-xl border border-[#E00000]/35 bg-[#EF4444]/15 px-3.5 py-2.5 text-xs font-medium text-[#F87171]">
@@ -1160,89 +1081,6 @@ export default function AnalyzePage({ onApiStatusChange }) {
                     <span className="font-mono text-xs font-semibold text-[#F1F5F9]">
                       {(result.baseline.confidence * 100).toFixed(1)}%
                     </span>
-                  </div>
-                </div>
-              )}
-
-              {/* A / B Comparison Card (visible immediately when Compare A/B is active) */}
-              {compareMode && compareResult && (
-                <div className="glass-well rounded-xl p-3.5 sm:p-4 space-y-3 border border-[#38BDF8]/40">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#38BDF8] font-semibold">
-                      A / B Comparison
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-white/[0.06] border border-white/10 text-[#E2E8F0]">
-                      {result.label === compareResult.label
-                        ? `Same sentiment (${result.label})`
-                        : `Shifted: ${result.label} → ${compareResult.label}`}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {[
-                      { tag: "Comment A", data: result },
-                      { tag: "Comment B", data: compareResult },
-                    ].map(({ tag, data }) => (
-                      <div
-                        key={tag}
-                        className="rounded-lg bg-[#0B0F17]/90 border border-white/10 p-3 space-y-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-mono uppercase tracking-wider text-[#94A3B8]">
-                            {tag}
-                          </span>
-                          <span className="font-mono text-xs font-semibold text-[#F1F5F9]">
-                            {(data.confidence * 100).toFixed(1)}%
-                          </span>
-                        </div>
-                        <SentimentBadge label={data.label} />
-                        <div className="space-y-1 pt-1 text-[10px] font-mono text-[#94A3B8]">
-                          {["Positive", "Neutral", "Negative"].map((cls) => (
-                            <div
-                              key={cls}
-                              className="flex items-center justify-between"
-                            >
-                              <span>{cls}</span>
-                              <span className="text-[#E2E8F0]">
-                                {((data.probabilities?.[cls] ?? 0) * 100).toFixed(1)}%
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 text-[11px] font-mono">
-                    {["Positive", "Neutral", "Negative"].map((cls) => {
-                      const delta =
-                        ((compareResult.probabilities?.[cls] ?? 0) -
-                          (result.probabilities?.[cls] ?? 0)) *
-                        100;
-                      const sign = delta > 0 ? "+" : "";
-                      return (
-                        <div
-                          key={cls}
-                          className="rounded-lg bg-[#0F172A]/75 border border-white/5 px-2 py-1.5 text-center"
-                        >
-                          <span className="block text-[9px] text-[#94A3B8]">
-                            {cls.slice(0, 3)} Δ (B−A)
-                          </span>
-                          <span
-                            className={
-                              delta > 0.5
-                                ? "text-[#4ADE80] font-semibold"
-                                : delta < -0.5
-                                ? "text-[#FB7185] font-semibold"
-                                : "text-[#CBD5E1]"
-                            }
-                          >
-                            {sign}
-                            {delta.toFixed(1)}%
-                          </span>
-                        </div>
-                      );
-                    })}
                   </div>
                 </div>
               )}
