@@ -40,45 +40,75 @@ const PIPELINE_STEPS = [
   {
     step: "01",
     title: "Multi-Source Standardization & Deduplication",
-    code: "ml/download_data.py -> ml/data_loader.py",
+    code: "ml/download_data.py → ml/data_loader.py",
     platforms: ["YouTube", "Twitter", "Facebook", "Instagram", "Reddit"],
-    detail:
-      "Comments from YouTube (aicabzlo/youtube_comments_sentiment_analysis), Twitter (cardiffnlp/tweet_eval sentiment), and any user CSVs in ml/data/extra/ are mapped to Negative (0), Neutral (1), and Positive (2). Exact duplicate texts are dropped across all sources and each platform is stratified-capped at 20,000 rows so no single source dominates.",
+    summary:
+      "Combines comments from YouTube, Twitter, and custom CSVs into one balanced dataset.",
+    highlights: [
+      "Unified 3-class labels: Negative (0), Neutral (1), Positive (2)",
+      "Exact duplicate texts removed across every platform",
+      "Stratified 20,000-row cap per source prevents platform bias",
+    ],
   },
   {
     step: "02",
     title: "Emoji Demojization & Noise Stripping",
     code: "ml/preprocess.py :: clean()",
-    detail:
-      "Text is lowercased and Unicode emojis are converted into underscore tokens via emoji.demojize (e.g., smiling_face_with_heart_eyes) because emojis carry strong sentiment signal. URLs, @mentions, HTML entities, video timestamps like 5:14, and '#' markers are stripped.",
+    summary:
+      "Preserves emotional emoji signals while stripping social media clutter.",
+    highlights: [
+      "Converts emojis into descriptive tokens (e.g. smiling_face_with_heart_eyes)",
+      "Removes URLs, @mentions, HTML entities, and video timestamps like 5:14",
+      "Lowercases text and strips '#' symbols while keeping hashtag words",
+    ],
   },
   {
     step: "03",
-    title: "Contraction Expansion, Letter Squeezing & Negation-Safe NLTK Filtering",
+    title: "Contraction Expansion & Negation-Safe Filtering",
     code: "TweetTokenizer + stopwords + WordNetLemmatizer",
-    detail:
-      'Contractions expand ("can\'t" -> "can not", "won\'t" -> "will not", "n\'t" -> " not") and elongated characters squeeze ("soooo" -> "soo"). NLTK TweetTokenizer segments tokens, NLTK English stop words are removed while explicitly retaining negation cues (not, no, nor, never, don, wasn, isn, couldn, didn, etc.), and WordNetLemmatizer normalizes word forms.',
+    summary:
+      "Normalizes slang and repeated letters without losing critical negation words.",
+    highlights: [
+      "Expands contractions (\"can't\" → \"can not\") & squeezes repeats (\"soooo\" → \"soo\")",
+      "Retains negation cues (not, no, never, didn, wasn) during stopword removal",
+      "Lemmatizes tokens with WordNet for cleaner vocabulary coverage",
+    ],
   },
   {
     step: "04",
-    title: "Train-Only Vocabulary & Dynamic Sequence Padding",
+    title: "Train-Only Vocabulary & Sequence Padding",
     code: "Keras Tokenizer(num_words=20000, oov_token='<OOV>')",
-    detail:
-      "Data splits 80/20 into train/test and 90/10 into train/validation stratified on platform + label. The Keras Tokenizer fits strictly on the training split to prevent data leakage, and MAXLEN is set to the 95th percentile of training token lengths (clipped to 20..100) using post-padding and post-truncation.",
+    summary:
+      "Builds a leak-free 20k-word vocabulary and standardizes sequence length.",
+    highlights: [
+      "Stratified 80/20 train-test and 90/10 train-validation splits",
+      "Tokenizer fits strictly on training text to prevent data leakage",
+      "Dynamic MAXLEN set at the 95th percentile with post-padding & truncation",
+    ],
   },
   {
     step: "05",
-    title: "Class-Weighted TensorFlow LSTM Architecture",
-    code: "Embedding(20000, 128, mask_zero=True) -> LSTM(64) -> Dense(64) -> Dense(3)",
-    detail:
-      "An Embedding layer with zero-masking feeds a 64-unit LSTM (dropout=0.3), followed by Dense(64, relu), Dropout(0.4), and a 3-unit Softmax head trained with balanced class weights, Adam (lr=1e-3), EarlyStopping, and ReduceLROnPlateau. Platform identity is never passed to the model.",
+    title: "Class-Weighted TensorFlow LSTM",
+    code: "Embedding(20000, 128) → LSTM(64) → Dense(64) → Softmax(3)",
+    summary:
+      "Learns word order and context with balanced class weighting.",
+    highlights: [
+      "Zero-masked Embedding layer feeds a 64-unit LSTM (dropout 0.3)",
+      "Trained with balanced class weights, Adam, EarlyStopping & LR scheduling",
+      "Platform identity is never passed as a feature to the model",
+    ],
   },
   {
     step: "06",
-    title: "Shared Single-Source Preprocessing in Production",
-    code: "backend/main.py imports clean() from ml/preprocess.py",
-    detail:
-      "At startup, FastAPI loads sentiment_lstm.keras, tokenizer.pkl, MAXLEN, and metrics.json once into memory and imports the exact same clean() function from ml/preprocess.py, eliminating training-serving skew.",
+    title: "Single-Source Production Inference",
+    code: "backend/main.py → clean() from ml/preprocess.py",
+    summary:
+      "Runs the exact same preprocessing code in production as during training.",
+    highlights: [
+      "Loads model, tokenizer, MAXLEN, and metrics once at FastAPI startup",
+      "Imports clean() directly from ml/preprocess.py — zero training-serving skew",
+      "Powers both real-time single checks and 500-row batch CSV scoring",
+    ],
   },
 ];
 
@@ -170,7 +200,7 @@ export default function HowItWorksPage() {
           </span>
         </div>
 
-        <div className="h-[440px] sm:h-[480px] rounded-3xl border border-white/10 bg-[#0B0F17]/75 overflow-hidden">
+        <div className="h-[460px] sm:h-[500px] rounded-3xl border border-white/10 bg-[#0B0F17]/75 overflow-hidden">
           <ScrollStack
             itemDistance={64}
             itemStackDistance={20}
@@ -182,30 +212,56 @@ export default function HowItWorksPage() {
             smoothScroll={true}
             snap={true}
           >
-            {PIPELINE_STEPS.map((item) => (
+            {PIPELINE_STEPS.map((item, idx) => (
               <ScrollStackItem
                 key={item.step}
-                itemClassName="!h-auto min-h-[15rem] sm:min-h-[16.5rem] !p-5 sm:!p-7 !bg-[#121722] !text-[#F1F5F9] border border-white/10 flex flex-col justify-between gap-4"
+                itemClassName="!h-auto min-h-[17rem] sm:min-h-[18.5rem] !p-6 sm:!p-8 !bg-[#121722] !text-[#F1F5F9] border border-white/10 flex flex-col justify-between gap-5 max-w-4xl mx-auto"
               >
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#F59E0B]/20 border border-[#FFA97B]/80 font-mono text-xs font-semibold text-[#FBBF24] shrink-0">
-                      Step {item.step}
-                    </span>
-                    <span className="font-mono text-[11px] text-[#94A3B8] truncate max-w-full">
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="px-3 py-1 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/40 font-mono text-xs font-semibold text-[#FBBF24] shrink-0">
+                        Step {item.step}
+                      </span>
+                      <span className="text-xs font-mono text-[#64748B]">
+                        0{idx + 1} / 0{PIPELINE_STEPS.length}
+                      </span>
+                    </div>
+                    <code className="font-mono text-[11px] sm:text-xs text-[#A3B3C6] bg-white/[0.04] border border-white/10 px-2.5 py-1 rounded-lg truncate max-w-full">
                       {item.code}
-                    </span>
+                    </code>
                   </div>
-                  <h3 className="font-semibold text-base sm:text-lg text-[#F1F5F9]">
-                    {item.title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
-                    {item.detail}
-                  </p>
+
+                  <div className="space-y-1.5">
+                    <h3 className="font-bold tracking-tight text-xl sm:text-2xl text-white">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
+                      {item.summary}
+                    </p>
+                  </div>
+
+                  <ul className="space-y-2 pt-1">
+                    {item.highlights.map((point) => (
+                      <li
+                        key={point}
+                        className="flex items-start gap-2.5 text-xs sm:text-sm text-[#94A3B8] leading-snug"
+                      >
+                        <span
+                          className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#4ADE80] shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
                 {item.platforms && (
-                  <div className="pt-2.5 flex flex-wrap items-center gap-2 border-t border-slate-700/60">
+                  <div className="pt-3 flex flex-wrap items-center gap-2.5 border-t border-white/10">
+                    <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] mr-1">
+                      Sources
+                    </span>
                     {item.platforms.map((p) => (
                       <PlatformLogo
                         key={p}
