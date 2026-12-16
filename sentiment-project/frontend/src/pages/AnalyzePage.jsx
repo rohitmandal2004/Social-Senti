@@ -376,6 +376,18 @@ export default function AnalyzePage({ onApiStatusChange }) {
       setValidationError(`Comment must be ${MAX_CHARS} characters or fewer.`);
       return;
     }
+    if (compareMode && !compareText.trim()) {
+      setValidationError(
+        "Enter Comment B to compare against Comment A, or turn off Compare A/B."
+      );
+      return;
+    }
+    if (compareMode && compareText.length > MAX_CHARS) {
+      setValidationError(
+        `Comment B must be ${MAX_CHARS} characters or fewer.`
+      );
+      return;
+    }
 
     setLoading(true);
     setValidationError("");
@@ -1152,6 +1164,89 @@ export default function AnalyzePage({ onApiStatusChange }) {
                 </div>
               )}
 
+              {/* A / B Comparison Card (visible immediately when Compare A/B is active) */}
+              {compareMode && compareResult && (
+                <div className="glass-well rounded-xl p-3.5 sm:p-4 space-y-3 border border-[#38BDF8]/40">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#38BDF8] font-semibold">
+                      A / B Comparison
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-white/[0.06] border border-white/10 text-[#E2E8F0]">
+                      {result.label === compareResult.label
+                        ? `Same sentiment (${result.label})`
+                        : `Shifted: ${result.label} → ${compareResult.label}`}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {[
+                      { tag: "Comment A", data: result },
+                      { tag: "Comment B", data: compareResult },
+                    ].map(({ tag, data }) => (
+                      <div
+                        key={tag}
+                        className="rounded-lg bg-[#0B0F17]/90 border border-white/10 p-3 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-[#94A3B8]">
+                            {tag}
+                          </span>
+                          <span className="font-mono text-xs font-semibold text-[#F1F5F9]">
+                            {(data.confidence * 100).toFixed(1)}%
+                          </span>
+                        </div>
+                        <SentimentBadge label={data.label} />
+                        <div className="space-y-1 pt-1 text-[10px] font-mono text-[#94A3B8]">
+                          {["Positive", "Neutral", "Negative"].map((cls) => (
+                            <div
+                              key={cls}
+                              className="flex items-center justify-between"
+                            >
+                              <span>{cls}</span>
+                              <span className="text-[#E2E8F0]">
+                                {((data.probabilities?.[cls] ?? 0) * 100).toFixed(1)}%
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-[11px] font-mono">
+                    {["Positive", "Neutral", "Negative"].map((cls) => {
+                      const delta =
+                        ((compareResult.probabilities?.[cls] ?? 0) -
+                          (result.probabilities?.[cls] ?? 0)) *
+                        100;
+                      const sign = delta > 0 ? "+" : "";
+                      return (
+                        <div
+                          key={cls}
+                          className="rounded-lg bg-[#0F172A]/75 border border-white/5 px-2 py-1.5 text-center"
+                        >
+                          <span className="block text-[9px] text-[#94A3B8]">
+                            {cls.slice(0, 3)} Δ (B−A)
+                          </span>
+                          <span
+                            className={
+                              delta > 0.5
+                                ? "text-[#4ADE80] font-semibold"
+                                : delta < -0.5
+                                ? "text-[#FB7185] font-semibold"
+                                : "text-[#CBD5E1]"
+                            }
+                          >
+                            {sign}
+                            {delta.toFixed(1)}%
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* 4. Concise "Why this result?" Explanation (strictly from available result data) */}
               <div className="glass-well rounded-xl px-3.5 py-2.5 space-y-1">
                 <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6] font-semibold">
@@ -1184,53 +1279,6 @@ export default function AnalyzePage({ onApiStatusChange }) {
                     id="technical-diagnostics-panel"
                     className="space-y-3 pt-1 animate-fade-up"
                   >
-                    {compareMode && compareResult && (
-                      <div className="glass-well rounded-xl p-3 space-y-2 border-[#38BDF8]/35">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-mono uppercase tracking-[0.06em] text-[#38BDF8] font-semibold">
-                            Comment B Comparison
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <SentimentBadge label={compareResult.label} />
-                            <span className="font-mono text-xs font-semibold text-[#F1F5F9]">
-                              {(compareResult.confidence * 100).toFixed(1)}%
-                            </span>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] font-mono">
-                          {["Positive", "Neutral", "Negative"].map((cls) => {
-                            const delta =
-                              ((compareResult.probabilities?.[cls] ?? 0) -
-                                (result.probabilities?.[cls] ?? 0)) *
-                              100;
-                            const sign = delta > 0 ? "+" : "";
-                            return (
-                              <div
-                                key={cls}
-                                className="rounded-lg bg-[#0F172A]/75 px-2 py-1 text-center"
-                              >
-                                <span className="block text-[9px] text-[#94A3B8]">
-                                  {cls.slice(0, 3)} Δ
-                                </span>
-                                <span
-                                  className={
-                                    delta > 0.5
-                                      ? "text-[#4ADE80]"
-                                      : delta < -0.5
-                                      ? "text-[#FB7185]"
-                                      : "text-[#CBD5E1]"
-                                  }
-                                >
-                                  {sign}
-                                  {delta.toFixed(1)}%
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-[11px] font-mono uppercase tracking-[0.07em] text-[#A3B3C6]">
                         What the model saw ({cleanedTokens.length} tokens)
