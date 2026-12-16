@@ -18,6 +18,8 @@ import {
   getArtifactUrl,
 } from "../api";
 import BackendErrorBanner from "../components/BackendErrorBanner";
+import InfoTooltip from "../components/InfoTooltip";
+import PillButton from "../components/PillButton";
 import {
   PlatformChip,
   PlatformLogo,
@@ -62,30 +64,46 @@ export default function PerformancePage({ onApiStatusChange }) {
   const [cmPairFilter, setCmPairFilter] = useState(null);
   const [platformFilter, setPlatformFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
+  const [timedOut, setTimedOut] = useState(false);
   const [backendDownMsg, setBackendDownMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
   const loadAll = useCallback(async () => {
     setLoading(true);
+    setTimedOut(false);
     setBackendDownMsg("");
     setErrorMsg("");
 
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("TIMEOUT")), 15000)
+    );
+
     try {
-      const [metricsRes, misRes, crossRes] = await Promise.all([
-        fetchMetrics(),
-        fetchMisclassified(),
-        fetchCrossPlatformOptional(),
+      const [metricsRes, misRes, crossRes] = await Promise.race([
+        Promise.all([
+          fetchMetrics(),
+          fetchMisclassified(),
+          fetchCrossPlatformOptional(),
+        ]),
+        timeoutPromise,
       ]);
       setMetrics(metricsRes);
       setMisclassified(misRes?.items || []);
       setCrossPlatform(crossRes);
       onApiStatusChange?.(true);
     } catch (err) {
-      if (err.isBackendDown) {
+      if (err?.message === "TIMEOUT") {
+        setTimedOut(true);
+        setErrorMsg(
+          "The analytics service is taking longer than expected to wake up. Please try again in a moment."
+        );
+      } else if (err.isBackendDown) {
         setBackendDownMsg(err.message);
         onApiStatusChange?.(false);
       } else {
-        setErrorMsg(err.message || "Failed to load model performance metrics.");
+        setErrorMsg(
+          "Unable to load evaluation metrics right now. Please try again."
+        );
       }
     } finally {
       setLoading(false);
@@ -98,8 +116,58 @@ export default function PerformancePage({ onApiStatusChange }) {
 
   if (loading) {
     return (
-      <div className="py-20 text-center font-mono text-xs uppercase tracking-[0.08em] text-[#94A3B8]">
-        Loading live evaluation artifacts from API...
+      <div
+        className="space-y-6 sm:space-y-8"
+        aria-busy="true"
+        aria-label="Loading model performance"
+      >
+        <div className="editorial-card p-4 sm:p-5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#38BDF8] animate-pulse shrink-0" />
+            <p className="text-sm text-[#E2E8F0]">
+              Starting analytics service. This can take a few seconds.
+            </p>
+          </div>
+          <span className="text-xs font-mono text-[#A3B3C6] hidden sm:inline">
+            Fetching metrics
+          </span>
+        </div>
+
+        {/* Hero Skeleton */}
+        <div className="glass-hero p-6 sm:p-8 lg:p-10 space-y-4">
+          <div className="h-6 w-52 rounded-full skeleton-pulse" />
+          <div className="h-10 sm:h-12 w-2/3 rounded-xl skeleton-pulse" />
+          <div className="h-4 w-full max-w-xl rounded-full skeleton-pulse" />
+          <div className="flex flex-wrap gap-2 pt-2">
+            <div className="h-7 w-28 rounded-full skeleton-pulse" />
+            <div className="h-7 w-28 rounded-full skeleton-pulse" />
+            <div className="h-7 w-28 rounded-full skeleton-pulse" />
+            <div className="h-7 w-28 rounded-full skeleton-pulse" />
+          </div>
+        </div>
+
+        {/* 4 KPI Skeleton Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+          {[0, 1, 2, 3].map((k) => (
+            <div key={k} className="editorial-card p-4 sm:p-5 space-y-3">
+              <div className="h-3.5 w-28 rounded-full skeleton-pulse" />
+              <div className="h-8 w-24 rounded-lg skeleton-pulse" />
+              <div className="h-3 w-36 rounded-full skeleton-pulse" />
+            </div>
+          ))}
+        </div>
+
+        {/* 2 Chart Skeleton Cards */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+          <div className="lg:col-span-6 editorial-card p-5 sm:p-6 space-y-4">
+            <div className="h-6 w-44 rounded-lg skeleton-pulse" />
+            <div className="h-64 w-full rounded-xl skeleton-pulse" />
+          </div>
+          <div className="lg:col-span-6 editorial-card p-5 sm:p-6 space-y-4">
+            <div className="h-6 w-48 rounded-lg skeleton-pulse" />
+            <div className="h-64 w-full rounded-xl skeleton-pulse" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -121,8 +189,18 @@ export default function PerformancePage({ onApiStatusChange }) {
         <h1 className="text-3xl sm:text-4xl lg:text-5xl text-[#F1F5F9]">
           Model Performance
         </h1>
-        <div className="editorial-card p-6 text-sm text-[#F87171]">
-          {errorMsg || "Metrics unavailable."}
+        <div className="editorial-card p-6 space-y-4">
+          <p className="text-sm text-[#FB7185]">
+            {errorMsg || "Evaluation metrics are currently unavailable."}
+          </p>
+          {timedOut && (
+            <p className="text-xs text-[#A3B3C6]">
+              Cold starts on free hosting can take up to 30 seconds on the first request.
+            </p>
+          )}
+          <PillButton size="sm" onClick={loadAll}>
+            Retry
+          </PillButton>
         </div>
       </div>
     );
@@ -241,58 +319,91 @@ export default function PerformancePage({ onApiStatusChange }) {
         </div>
       </section>
 
-      {/* Top KPI Cards */}
+      {/* Top KPI Cards with Accessible Tooltips */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         <div className="editorial-card card-crimson p-4 sm:p-5 border-t-[3px] border-t-[#FF1244]">
-          <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#94A3B8]">
-            LSTM Test Accuracy
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6]">
+              LSTM Test Accuracy
+            </p>
+            <InfoTooltip
+              label="Accuracy"
+              text="Share of held-out test comments where the predicted label exactly matches the human ground-truth label."
+            />
+          </div>
           <p className="text-2xl sm:text-3xl font-mono font-semibold mt-1.5 text-[#F1F5F9]">
             {(metrics.accuracy * 100).toFixed(2)}%
           </p>
-          <p className="text-xs text-[#94A3B8] mt-1">
+          <p className="text-xs text-[#A3B3C6] mt-1">
             Majority class: {(metrics.majority_class_rate * 100).toFixed(1)}%
           </p>
         </div>
 
         <div className="editorial-card card-sage p-4 sm:p-5 border-t-[3px] border-t-[#58B922]">
-          <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#94A3B8]">
-            LSTM Macro F1
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6]">
+              LSTM Macro F1
+            </p>
+            <InfoTooltip
+              label="Macro F1"
+              text="Unweighted average of F1 scores across Negative, Neutral, and Positive classes so minority classes count equally."
+            />
+          </div>
           <p className="text-2xl sm:text-3xl font-mono font-semibold mt-1.5 text-[#F1F5F9]">
             {metrics.macro_f1.toFixed(4)}
           </p>
-          <p className="text-xs text-[#94A3B8] mt-1">
+          <p className="text-xs text-[#A3B3C6] mt-1">
             Weighted F1: {metrics.weighted_f1.toFixed(4)}
           </p>
         </div>
 
         <div className="editorial-card card-peach p-4 sm:p-5 border-t-[3px] border-t-[#E6824C]">
-          <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#94A3B8]">
-            Cleaned Dataset
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6]">
+              Cleaned Dataset
+            </p>
+            <InfoTooltip
+              label="Corpus Size"
+              text="Total deduplicated comments remaining after NLTK cleaning across all trained platforms."
+            />
+          </div>
           <p className="text-2xl sm:text-3xl font-mono font-semibold mt-1.5 text-[#F1F5F9]">
             {metrics.rows_after_cleaning?.toLocaleString()}
           </p>
-          <p className="text-xs text-[#94A3B8] mt-1">
+          <p className="text-xs text-[#A3B3C6] mt-1">
             From {metrics.rows_before_cleaning?.toLocaleString()} combined rows
           </p>
         </div>
 
         <div className="editorial-card card-amber p-4 sm:p-5 border-t-[3px] border-t-[#38BDF8]">
-          <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#94A3B8]">
-            Train / Val / Test
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6]">
+              Train / Val / Test
+            </p>
+            <InfoTooltip
+              label="Data Split"
+              text="Stratified 80/20 train-test split with 10% of training held out for validation and early stopping."
+            />
+          </div>
           <p className="text-base sm:text-lg font-mono font-semibold mt-2 text-[#F1F5F9]">
             {metrics.splits?.train?.toLocaleString()} /{" "}
             {metrics.splits?.val?.toLocaleString()} /{" "}
             {metrics.splits?.test?.toLocaleString()}
           </p>
-          <p className="text-xs text-[#94A3B8] mt-1">
+          <p className="text-xs text-[#A3B3C6] mt-1">
             MAXLEN={metrics.maxlen} · Vocab={metrics.vocab_size?.toLocaleString()}
           </p>
         </div>
       </section>
+
+      {/* Benchmark Comparison Context Note */}
+      <div className="editorial-card px-4 sm:px-5 py-3.5 flex items-start gap-3 text-xs sm:text-sm text-[#E2E8F0]">
+        <span className="w-2 h-2 rounded-full bg-[#38BDF8] mt-1.5 shrink-0" />
+        <p className="leading-relaxed">
+          <span className="font-semibold text-white">Benchmark note:</span>{" "}
+          Accuracy varies by dataset and language. The sequence model is retained for multilingual and contextual analysis; TF-IDF is shown as a benchmark.
+        </p>
+      </div>
 
       {/* Dataset Composition + Confusion Matrix Heatmap */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
@@ -356,9 +467,15 @@ export default function PerformancePage({ onApiStatusChange }) {
         <section className="lg:col-span-6 editorial-card p-4 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-bold tracking-tight text-2xl text-[#F1F5F9]">
-                Confusion Matrix Heatmap
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="font-bold tracking-tight text-2xl text-[#F1F5F9]">
+                  Confusion Matrix Heatmap
+                </h2>
+                <InfoTooltip
+                  label="Confusion Matrix"
+                  text="Rows show true human labels and columns show predicted labels. Off-diagonal cells are misclassifications; click any off-diagonal cell to filter examples below."
+                />
+              </div>
               <p className="text-xs text-[#94A3B8]">
                 Rows = True sentiment · Columns = LSTM predicted
               </p>

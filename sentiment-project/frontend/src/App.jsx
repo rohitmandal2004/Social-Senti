@@ -178,8 +178,8 @@ export default function App() {
           </AppErrorBoundary>
         </main>
 
-        <footer className="px-3 sm:px-6 lg:px-8 xl:px-10 pb-24 md:pb-6 pt-2">
-          <div className="max-w-[1560px] mx-auto glass-navbar rounded-2xl px-4 sm:px-6 py-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs text-[#94A3B8]">
+        <footer className="px-3 sm:px-6 lg:px-8 xl:px-10 pb-8 pt-2">
+          <div className="max-w-[1560px] mx-auto editorial-card rounded-2xl px-4 sm:px-6 py-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs sm:text-[13px] text-[#A3B3C6]">
             <div className="flex flex-wrap items-center gap-3">
               <span className="font-mono text-[#F1F5F9] font-medium">
                 Sentiment Analysis (Social Media Analytics)

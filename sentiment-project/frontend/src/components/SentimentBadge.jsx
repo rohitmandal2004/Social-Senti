@@ -1,8 +1,5 @@
 /**
- * Semantic sentiment styling built around ColorHunt palette:
- *   Positive -> #9FED72 (Lime Green)
- *   Neutral  -> #FFA97B (Warm Peach)
- *   Negative -> #E00000 (Crimson Red)
+ * Semantic sentiment styling with accessible icons + labels (never color alone).
  */
 export const SENTIMENT_STYLES = {
   Positive: {
@@ -25,18 +22,63 @@ export const SENTIMENT_STYLES = {
   },
 };
 
+function SentimentIcon({ label }) {
+  if (label === "Positive") {
+    return (
+      <svg
+        className="w-3.5 h-3.5 shrink-0"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
+        <path d="M3 8.5 6.5 12 13 4.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (label === "Negative") {
+    return (
+      <svg
+        className="w-3.5 h-3.5 shrink-0"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
+        <path d="M8 4.5v4.5M8 11.5h.01" strokeLinecap="round" />
+        <circle cx="8" cy="8" r="6.25" strokeWidth="1.5" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      className="w-3.5 h-3.5 shrink-0"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
+      <path d="M4 8h8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function SentimentBadge({ label, size = "sm" }) {
   const style = SENTIMENT_STYLES[label] || SENTIMENT_STYLES.Neutral;
   const sizeClass =
     size === "lg"
-      ? "px-3.5 py-1 text-xs font-semibold tracking-[0.06em]"
+      ? "px-3.5 py-1.5 text-xs font-semibold tracking-[0.06em]"
       : "px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.05em]";
 
   return (
     <span
-      className={`inline-flex items-center uppercase rounded-full border ${sizeClass} ${style.badge}`}
+      className={`inline-flex items-center gap-1.5 uppercase rounded-full border ${sizeClass} ${style.badge}`}
     >
-      {label || "Skipped"}
+      <SentimentIcon label={label} />
+      <span>{label || "Skipped"}</span>
     </span>
   );
 }

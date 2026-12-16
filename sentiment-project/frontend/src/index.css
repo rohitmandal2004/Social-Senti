@@ -35,6 +35,11 @@
     line-height: 1.08;
   }
 
+  :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid #38BDF8;
+    outline-offset: 2px;
+  }
+
   .font-mono {
     font-variant-numeric: tabular-nums;
   }
@@ -120,21 +125,18 @@
   margin-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Sleek sapphire-cyan crystal Liquid Glass active pill */
+/* Sleek sapphire-cyan crystal active pill with bright rim & underline indicator */
 .glass-droplet-pill {
   background: linear-gradient(
     165deg,
-    rgba(56, 189, 248, 0.44) 0%,
-    rgba(37, 99, 235, 0.58) 52%,
-    rgba(29, 78, 216, 0.68) 100%
+    rgba(56, 189, 248, 0.34) 0%,
+    rgba(37, 99, 235, 0.50) 55%,
+    rgba(29, 78, 216, 0.60) 100%
   );
-  backdrop-filter: blur(8px) saturate(180%) brightness(1.10);
-  -webkit-backdrop-filter: blur(8px) saturate(180%) brightness(1.10);
-  border: 1px solid rgba(186, 230, 253, 0.55);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
   box-shadow:
-    0 6px 20px -4px rgba(37, 99, 235, 0.45),
-    inset 0 1.5px 2px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1.5px 2px 0 rgba(125, 211, 252, 0.28);
+    0 4px 16px -4px rgba(37, 99, 235, 0.38),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.55);
 }
 
 /* Water meniscus top specular highlight */

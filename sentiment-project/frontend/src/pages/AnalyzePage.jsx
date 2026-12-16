@@ -203,6 +203,70 @@ function getTokenChipClass(token) {
   return "bg-[#171D28] text-[#E2E8F0] border-white/10";
 }
 
+function buildResultExplanation(result, cleanedTokens) {
+  if (!result) return "";
+  const parts = [];
+  const pct = (result.confidence * 100).toFixed(0);
+
+  if (result.low_confidence) {
+    parts.push(
+      `Classified as ${result.label} with ${pct}% confidence (below 50%, indicating mixed or ambiguous phrasing).`
+    );
+  } else {
+    parts.push(`Classified as ${result.label} with ${pct}% confidence.`);
+  }
+
+  if (result.baseline) {
+    if (result.baseline.label === result.label) {
+      parts.push(
+        `The TF-IDF benchmark agrees (${result.baseline.label}, ${(
+          result.baseline.confidence * 100
+        ).toFixed(0)}%).`
+      );
+    } else {
+      parts.push(
+        `Note: the TF-IDF benchmark predicted ${result.baseline.label} (${(
+          result.baseline.confidence * 100
+        ).toFixed(0)}%), so the signals are split.`
+      );
+    }
+  }
+
+  const negTokens = cleanedTokens.filter(
+    (t) =>
+      t.startsWith("not_") ||
+      t.startsWith("no_") ||
+      t.startsWith("never_") ||
+      t.startsWith("nahi_")
+  );
+  const hasQuestion = cleanedTokens.includes("question_mark");
+  const emojiTokens = cleanedTokens.filter(
+    (t) =>
+      t.includes("_") &&
+      t !== "question_mark" &&
+      !t.startsWith("not_") &&
+      !t.startsWith("no_") &&
+      !t.startsWith("never_") &&
+      !t.startsWith("nahi_")
+  );
+
+  const cues = [];
+  if (negTokens.length > 0) cues.push(`negation (${negTokens.slice(0, 2).join(", ")})`);
+  if (emojiTokens.length > 0) cues.push(`emoji (${emojiTokens.slice(0, 2).join(", ")})`);
+  if (hasQuestion) cues.push("question_mark");
+  if (cues.length > 0) {
+    parts.push(`Detected cues: ${cues.join(", ")}.`);
+  }
+
+  if (cleanedTokens.length > MODEL_MAXLEN) {
+    parts.push(
+      `Cleaned text has ${cleanedTokens.length} tokens; the sequence model uses the first ${MODEL_MAXLEN}.`
+    );
+  }
+
+  return parts.join(" ");
+}
+
 export default function AnalyzePage({ onApiStatusChange }) {
   const [text, setText] = useState("");
   const [selectedHint, setSelectedHint] = useState(null);
@@ -218,7 +282,13 @@ export default function AnalyzePage({ onApiStatusChange }) {
   const [compareText, setCompareText] = useState("");
   const [compareResult, setCompareResult] = useState(null);
   const [latencyMs, setLatencyMs] = useState(null);
+  const [showTechDetails, setShowTechDetails] = useState(false);
+  const [browseExamplesOpen, setBrowseExamplesOpen] = useState(false);
+  const [activeExamplePlatform, setActiveExamplePlatform] = useState(
+    EXAMPLE_GROUPS[0].platform
+  );
   const lastAnalyzedRef = useRef("");
+  const resultRegionRef = useRef(null);
 
   function handleExportHistory(format) {
     if (!recentHistory.length) return;
@@ -450,153 +520,170 @@ export default function AnalyzePage({ onApiStatusChange }) {
 
   return (
     <div className="space-y-6 sm:space-y-8 lg:space-y-10">
-      {/* Senior ML Studio Floating Rounded Hero */}
-      <section className="glass-hero p-5 sm:p-8 lg:p-10">
+      {/* Hero with Immediate Quick-Analyze Input */}
+      <section className="glass-hero p-5 sm:p-7 lg:p-8">
         <div
           aria-hidden="true"
-          className="hero-dot-grid absolute inset-0 pointer-events-none opacity-65"
+          className="hero-dot-grid absolute inset-0 pointer-events-none opacity-55"
         />
 
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-          {/* Left Hero Copy + Carousel */}
-          <div className="lg:col-span-7 space-y-4 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="glass-pill inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono uppercase tracking-[0.08em] text-[#CBD5E1]">
-                <span className="w-2 h-2 rounded-full bg-[#E00000] ring-2 ring-[#FFA97B]" />
-                Real-Time Sequence Inference
-              </span>
-              <span className="glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono text-[#F1F5F9]">
-                <TensorFlowLogo className="w-[18px] h-[18px]" />
-                Bi-LSTM · NLTK
-              </span>
-            </div>
-
-            <h1 className="text-3xl sm:text-5xl lg:text-[54px] text-[#F1F5F9]">
-              Cross-Platform Comment Sentiment
-            </h1>
-
-            <p className="text-sm sm:text-base text-[#CBD5E1] max-w-2xl leading-relaxed">
-              Classify social media reviews and comments into{" "}
-              <span className="inline-block px-2 py-0.5 rounded-full bg-[#22C55E]/20 text-[#4ADE80] font-semibold text-xs sm:text-sm">
-                Positive
-              </span>
-              ,{" "}
-              <span className="inline-block px-2 py-0.5 rounded-full bg-[#F59E0B]/20 text-[#FBBF24] font-semibold text-xs sm:text-sm">
-                Neutral
-              </span>
-              , or{" "}
-              <span className="inline-block px-2 py-0.5 rounded-full bg-[#EF4444]/20 text-[#F87171] font-semibold text-xs sm:text-sm">
-                Negative
-              </span>{" "}
-              with shared NLTK preprocessing and live baseline comparison.
-            </p>
-
-            {/* Moving Platform Logos Carousel */}
-            <div className="pt-1 platform-carousel-viewport">
-              <div className="platform-carousel-track">
-                {[0, 1].map((dupIdx) => (
-                  <div
-                    key={dupIdx}
-                    aria-hidden={dupIdx === 1}
-                    className={`flex items-center gap-2.5 pr-2.5 shrink-0 ${
-                      dupIdx === 1 ? "platform-carousel-duplicate" : ""
-                    }`}
-                  >
-                    {SUPPORTED_PLATFORMS.map((p) => (
-                      <span
-                        key={`${dupIdx}-${p.name}`}
-                        className="glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs text-[#F1F5F9] shrink-0 select-none"
-                      >
-                        <PlatformLogo
-                          platform={p.name}
-                          className="w-5 h-5 shrink-0"
-                          idSuffix={`hero-${dupIdx}-${p.name}`}
-                        />
-                        <span className="font-medium">{p.name}</span>
-                        {p.trained && (
-                          <span className="px-1.5 py-0.2 rounded-full bg-[#22C55E]/20 text-[10px] font-mono font-semibold text-[#4ADE80]">
-                            trained
-                          </span>
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                ))}
+        <div className="relative z-10 space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
+            <div className="lg:col-span-7 space-y-3 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="glass-pill inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono uppercase tracking-[0.08em] text-[#E2E8F0]">
+                  <span className="w-2 h-2 rounded-full bg-[#22C55E]" />
+                  Real-Time Sentiment Inference
+                </span>
+                <span className="glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono text-[#E2E8F0]">
+                  <TensorFlowLogo className="w-[18px] h-[18px]" />
+                  Bi-LSTM · TF-IDF · NLTK
+                </span>
               </div>
-            </div>
-          </div>
 
-          {/* Right Hero Live Model Telemetry Card */}
-          <div className="lg:col-span-5 glass-well card-amber rounded-2xl p-4 sm:p-5 space-y-3.5">
-            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-amber-500/30">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#53B81E] ring-2 ring-[#9FED72]" />
-                <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#F1F5F9] font-semibold">
+              <h1 className="text-2xl sm:text-4xl lg:text-[46px] text-[#F1F5F9]">
+                Cross-Platform Comment Sentiment
+              </h1>
+
+              <p className="text-sm sm:text-base text-[#CBD5E1] max-w-2xl leading-relaxed">
+                Analyze social comments across English, Hinglish, and Hindi into{" "}
+                <span className="inline-block px-2 py-0.5 rounded-full bg-[#22C55E]/20 text-[#4ADE80] font-semibold text-xs sm:text-sm">
+                  Positive
+                </span>
+                ,{" "}
+                <span className="inline-block px-2 py-0.5 rounded-full bg-[#F59E0B]/20 text-[#FBBF24] font-semibold text-xs sm:text-sm">
+                  Neutral
+                </span>
+                , or{" "}
+                <span className="inline-block px-2 py-0.5 rounded-full bg-[#FF1244]/20 text-[#FB7185] font-semibold text-xs sm:text-sm">
+                  Negative
+                </span>{" "}
+                with live baseline comparison.
+              </p>
+            </div>
+
+            {/* Compact Telemetry Summary */}
+            <div className="lg:col-span-5 glass-well rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+                <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#E2E8F0] font-semibold">
                   Model Telemetry
                 </span>
+                <Link
+                  to="/performance"
+                  className="text-xs font-mono text-[#38BDF8] hover:underline py-1"
+                >
+                  Full Metrics →
+                </Link>
               </div>
-              <Link
-                to="/performance"
-                className="text-[11px] font-mono text-[#FB7185] hover:text-[#FF1244] hover:underline"
-              >
-                Full Metrics →
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-xl bg-[#0F172A]/85 border border-slate-700/70 px-3 py-2.5">
-                <span className="block text-[10px] font-mono uppercase text-[#94A3B8]">
-                  Bi-LSTM Acc
-                </span>
-                <span className="font-mono text-lg font-bold text-[#F1F5F9]">
-                  {telemetry
-                    ? `${(telemetry.accuracy * 100).toFixed(1)}%`
-                    : "61.8%"}
-                </span>
-              </div>
-              <div className="rounded-xl bg-[#0F172A]/85 border border-slate-700/70 px-3 py-2.5">
-                <span className="block text-[10px] font-mono uppercase text-[#94A3B8]">
-                  TF-IDF Base
-                </span>
-                <span className="font-mono text-lg font-bold text-[#F1F5F9]">
-                  {telemetry?.baseline
-                    ? `${(telemetry.baseline.accuracy * 100).toFixed(1)}%`
-                    : "62.8%"}
-                </span>
-              </div>
-              <div className="rounded-xl bg-[#0F172A]/85 border border-slate-700/70 px-3 py-2.5">
-                <span className="block text-[10px] font-mono uppercase text-[#94A3B8]">
-                  Cleaned Corpus
-                </span>
-                <span className="font-mono text-base font-bold text-[#F1F5F9]">
-                  {telemetry?.rows_after_cleaning
-                    ? telemetry.rows_after_cleaning.toLocaleString()
-                    : "39,241"}
-                </span>
-              </div>
-              <div className="rounded-xl bg-[#0F172A]/85 border border-slate-700/70 px-3 py-2.5">
-                <span className="block text-[10px] font-mono uppercase text-[#94A3B8]">
-                  Seq / Vocab
-                </span>
-                <span className="font-mono text-base font-bold text-[#F1F5F9]">
-                  {telemetry ? `${telemetry.maxlen} / 20k` : "26 / 20k"}
-                </span>
-              </div>
-            </div>
-
-            {/* Dataset Class Balance Bar */}
-            <div className="space-y-1.5 pt-0.5">
-              <div className="flex justify-between text-[10px] font-mono text-[#94A3B8]">
-                <span>Corpus Balance (Neg · Neu · Pos)</span>
-                <span>26.8% · 38.9% · 34.3%</span>
-              </div>
-              <div className="h-2 w-full rounded-full overflow-hidden flex bg-[#0F172A]/70">
-                <div className="h-full bg-[#E00000]" style={{ width: "26.8%" }} />
-                <div className="h-full bg-[#FFA97B]" style={{ width: "38.9%" }} />
-                <div className="h-full bg-[#9FED72]" style={{ width: "34.3%" }} />
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2">
+                <div className="rounded-xl bg-[#11151D] border border-white/5 px-3 py-2">
+                  <span className="block text-[10px] font-mono uppercase text-[#A3B3C6]">
+                    Bi-LSTM Acc
+                  </span>
+                  <span className="font-mono text-base font-bold text-[#F1F5F9]">
+                    {telemetry
+                      ? `${(telemetry.accuracy * 100).toFixed(1)}%`
+                      : "62.8%"}
+                  </span>
+                </div>
+                <div className="rounded-xl bg-[#11151D] border border-white/5 px-3 py-2">
+                  <span className="block text-[10px] font-mono uppercase text-[#A3B3C6]">
+                    TF-IDF Base
+                  </span>
+                  <span className="font-mono text-base font-bold text-[#F1F5F9]">
+                    {telemetry?.baseline
+                      ? `${(telemetry.baseline.accuracy * 100).toFixed(1)}%`
+                      : "62.8%"}
+                  </span>
+                </div>
+                <div className="rounded-xl bg-[#11151D] border border-white/5 px-3 py-2">
+                  <span className="block text-[10px] font-mono uppercase text-[#A3B3C6]">
+                    Corpus
+                  </span>
+                  <span className="font-mono text-sm font-bold text-[#F1F5F9]">
+                    {telemetry?.rows_after_cleaning
+                      ? telemetry.rows_after_cleaning.toLocaleString()
+                      : "44,890"}
+                  </span>
+                </div>
+                <div className="rounded-xl bg-[#11151D] border border-white/5 px-3 py-2">
+                  <span className="block text-[10px] font-mono uppercase text-[#A3B3C6]">
+                    Seq / Vocab
+                  </span>
+                  <span className="font-mono text-sm font-bold text-[#F1F5F9]">
+                    {telemetry ? `${telemetry.maxlen} / 25k` : "27 / 25k"}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
+
+          {/* Above-the-Fold Quick Analyze Bar */}
+          <form
+            onSubmit={handleSubmit}
+            className="glass-well rounded-2xl p-3 sm:p-4 space-y-3 border border-white/10"
+          >
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <label htmlFor="hero-quick-input" className="sr-only">
+                Enter a social media comment to analyze
+              </label>
+              <input
+                id="hero-quick-input"
+                type="text"
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  if (validationError) setValidationError("");
+                }}
+                placeholder="Paste or type any comment (English, Hinglish, Hindi) and press Enter..."
+                className="flex-1 min-h-[44px] rounded-xl bg-[#11151D] border border-white/15 px-4 py-2.5 text-sm sm:text-base text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#38BDF8]"
+              />
+              <ActionButton
+                type="submit"
+                label="Analyze Comment"
+                activeLabel="Analyzing..."
+                isLoading={loading}
+                disabled={loading || overLimit || charCount === 0}
+                className="w-full sm:w-auto shrink-0"
+              />
+            </div>
+
+            {/* Compact Quick Presets + Privacy Note */}
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6] mr-1">
+                  Quick Presets:
+                </span>
+                {EXAMPLE_GROUPS.map((grp) => {
+                  const sample = grp.items[0];
+                  const isActive = text.trim() === sample.text.trim();
+                  return (
+                    <button
+                      key={`hero-preset-${grp.platform}`}
+                      type="button"
+                      onClick={() => handleSelectExample(grp, sample)}
+                      className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-full text-xs font-medium border transition-colors ${
+                        isActive
+                          ? "bg-[#1E293B] text-white border-[#38BDF8]"
+                          : "bg-[#11151D] text-[#E2E8F0] border-white/15 hover:border-white/35 hover:text-white"
+                      }`}
+                    >
+                      <PlatformLogo
+                        platform={grp.platform}
+                        className="w-4 h-4 shrink-0"
+                        idSuffix={`hero-preset-${grp.platform}`}
+                      />
+                      <span>{grp.platform}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <p className="text-xs text-[#A3B3C6]">
+                Your text is sent to the analysis service for classification. Recent checks stay only in your browser session.
+              </p>
+            </div>
+          </form>
         </div>
       </section>
 
@@ -1008,96 +1095,133 @@ export default function AnalyzePage({ onApiStatusChange }) {
                 </div>
               )}
 
-              {/* A vs B Comparison Delta Strip */}
-              {compareMode && compareResult && (
-                <div className="glass-well rounded-xl p-3 space-y-2 border-[#38BDF8]/35">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-mono uppercase tracking-[0.06em] text-[#38BDF8] font-semibold">
-                      Comment B Comparison
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <SentimentBadge label={compareResult.label} />
-                      <span className="font-mono text-xs font-semibold text-[#F1F5F9]">
-                        {(compareResult.confidence * 100).toFixed(1)}%
-                      </span>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] font-mono">
-                    {["Positive", "Neutral", "Negative"].map((cls) => {
-                      const delta =
-                        ((compareResult.probabilities?.[cls] ?? 0) -
-                          (result.probabilities?.[cls] ?? 0)) *
-                        100;
-                      const sign = delta > 0 ? "+" : "";
-                      return (
-                        <div
-                          key={cls}
-                          className="rounded-lg bg-[#0F172A]/75 px-2 py-1 text-center"
-                        >
-                          <span className="block text-[9px] text-[#94A3B8]">
-                            {cls.slice(0, 3)} Δ
-                          </span>
-                          <span
-                            className={
-                              delta > 0.5
-                                ? "text-[#4ADE80]"
-                                : delta < -0.5
-                                ? "text-[#F87171]"
-                                : "text-[#CBD5E1]"
-                            }
-                          >
-                            {sign}
-                            {delta.toFixed(1)}%
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+              {/* 4. Concise "Why this result?" Explanation (strictly from available result data) */}
+              <div className="glass-well rounded-xl px-3.5 py-2.5 space-y-1">
+                <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6] font-semibold">
+                  Why this result?
+                </p>
+                <p className="text-xs text-[#E2E8F0] leading-relaxed">
+                  {buildResultExplanation(result, cleanedTokens)}
+                </p>
+              </div>
 
-              {/* Tokenized Pipeline Chips */}
-              <div className="pt-2 border-t border-slate-700/60 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-mono uppercase tracking-[0.07em] text-[#94A3B8]">
-                    What the model saw ({cleanedTokens.length} tokens)
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <PillButton
-                      size="xs"
-                      active={copiedKey === "tokens"}
-                      onClick={() => handleCopy(result.cleaned_text, "tokens")}
-                    >
-                      {copiedKey === "tokens" ? "Copied" : "Copy tokens"}
-                    </PillButton>
-                    <PillButton
-                      size="xs"
-                      active={copiedKey === "summary"}
-                      onClick={() =>
-                        handleCopy(
-                          `${result.label} (${(result.confidence * 100).toFixed(
-                            1
-                          )}%) | cleaned: ${result.cleaned_text}`,
-                          "summary"
-                        )
-                      }
-                    >
-                      {copiedKey === "summary" ? "Copied" : "Copy result"}
-                    </PillButton>
+              {/* 5. Expandable Technical Diagnostics (tokens, A/B delta, metadata) */}
+              <div className="pt-2 border-t border-white/10 space-y-2.5">
+                <button
+                  type="button"
+                  aria-expanded={showTechDetails}
+                  aria-controls="technical-diagnostics-panel"
+                  onClick={() => setShowTechDetails((v) => !v)}
+                  className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#0B0E14] border border-white/10 text-xs font-mono text-[#CBD5E1] hover:text-white hover:border-white/25 transition-colors"
+                >
+                  <span>
+                    Technical diagnostics ({cleanedTokens.length} tokens)
+                  </span>
+                  <span aria-hidden="true">
+                    {showTechDetails ? "Hide ▲" : "Show ▼"}
+                  </span>
+                </button>
+
+                {showTechDetails && (
+                  <div
+                    id="technical-diagnostics-panel"
+                    className="space-y-3 pt-1 animate-fade-up"
+                  >
+                    {compareMode && compareResult && (
+                      <div className="glass-well rounded-xl p-3 space-y-2 border-[#38BDF8]/35">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-mono uppercase tracking-[0.06em] text-[#38BDF8] font-semibold">
+                            Comment B Comparison
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <SentimentBadge label={compareResult.label} />
+                            <span className="font-mono text-xs font-semibold text-[#F1F5F9]">
+                              {(compareResult.confidence * 100).toFixed(1)}%
+                            </span>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] font-mono">
+                          {["Positive", "Neutral", "Negative"].map((cls) => {
+                            const delta =
+                              ((compareResult.probabilities?.[cls] ?? 0) -
+                                (result.probabilities?.[cls] ?? 0)) *
+                              100;
+                            const sign = delta > 0 ? "+" : "";
+                            return (
+                              <div
+                                key={cls}
+                                className="rounded-lg bg-[#0F172A]/75 px-2 py-1 text-center"
+                              >
+                                <span className="block text-[9px] text-[#94A3B8]">
+                                  {cls.slice(0, 3)} Δ
+                                </span>
+                                <span
+                                  className={
+                                    delta > 0.5
+                                      ? "text-[#4ADE80]"
+                                      : delta < -0.5
+                                      ? "text-[#FB7185]"
+                                      : "text-[#CBD5E1]"
+                                  }
+                                >
+                                  {sign}
+                                  {delta.toFixed(1)}%
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[11px] font-mono uppercase tracking-[0.07em] text-[#A3B3C6]">
+                        What the model saw ({cleanedTokens.length} tokens)
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <PillButton
+                          size="xs"
+                          active={copiedKey === "tokens"}
+                          onClick={() => handleCopy(result.cleaned_text, "tokens")}
+                        >
+                          {copiedKey === "tokens" ? "Copied" : "Copy tokens"}
+                        </PillButton>
+                        <PillButton
+                          size="xs"
+                          active={copiedKey === "summary"}
+                          onClick={() =>
+                            handleCopy(
+                              `${result.label} (${(
+                                result.confidence * 100
+                              ).toFixed(1)}%) | cleaned: ${result.cleaned_text}`,
+                              "summary"
+                            )
+                          }
+                        >
+                          {copiedKey === "summary" ? "Copied" : "Copy result"}
+                        </PillButton>
+                      </div>
+                    </div>
+
+                    <div className="glass-well rounded-xl p-2.5 flex flex-wrap gap-1.5">
+                      {cleanedTokens.map((tok, idx) => (
+                        <span
+                          key={`${tok}-${idx}`}
+                          className={`px-2 py-0.5 rounded-md border font-mono text-[11px] ${getTokenChipClass(
+                            tok
+                          )}`}
+                        >
+                          {tok}
+                        </span>
+                      ))}
+                    </div>
+
+                    <p className="text-[11px] font-mono text-[#A3B3C6]">
+                      Pipeline: NLTK TweetTokenizer + WordNet + negation bigrams ·
+                      Maxlen: {telemetry?.maxlen || MODEL_MAXLEN}
+                    </p>
                   </div>
-                </div>
-                <div className="glass-well rounded-xl p-2.5 flex flex-wrap gap-1.5">
-                  {cleanedTokens.map((tok, idx) => (
-                    <span
-                      key={`${tok}-${idx}`}
-                      className={`px-2 py-0.5 rounded-md border font-mono text-[11px] ${getTokenChipClass(
-                        tok
-                      )}`}
-                    >
-                      {tok}
-                    </span>
-                  ))}
-                </div>
+                )}
               </div>
             </div>
           )}
@@ -1156,72 +1280,101 @@ export default function AnalyzePage({ onApiStatusChange }) {
         </section>
       )}
 
-      {/* Platform-Style Examples */}
-      <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 px-1">
-          <h2 className="font-bold tracking-tight text-2xl sm:text-3xl text-[#F1F5F9]">
-            Try Platform-Style Examples
-          </h2>
-          <p className="text-xs text-[#94A3B8]">
-            Platform labels below are style hints for you only — the LSTM model
-            never takes platform as an input feature.
-          </p>
+      {/* Expandable Browse Examples Panel (Platform Tabs — no duplication with Quick Presets) */}
+      <section className="editorial-card p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="font-bold tracking-tight text-lg sm:text-xl text-[#F1F5F9]">
+              Browse Examples Library
+            </h2>
+            <p className="text-xs sm:text-sm text-[#A3B3C6]">
+              Platform labels are style hints only — the model never uses platform as an input feature.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-expanded={browseExamplesOpen}
+            aria-controls="browse-examples-panel"
+            onClick={() => setBrowseExamplesOpen((v) => !v)}
+            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-full bg-[#171C26] border border-white/15 text-xs sm:text-sm font-medium text-[#E2E8F0] hover:text-white hover:border-white/35 transition-colors shrink-0"
+          >
+            <span>{browseExamplesOpen ? "Hide examples" : "Browse examples"}</span>
+            <span aria-hidden="true">{browseExamplesOpen ? "▲" : "▼"}</span>
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {EXAMPLE_GROUPS.map((grp) => (
+        {browseExamplesOpen && (
+          <div id="browse-examples-panel" className="space-y-4 pt-2 border-t border-white/10 animate-fade-up">
             <div
-              key={grp.group}
-              className="editorial-card p-4 sm:p-5 space-y-3"
+              role="tablist"
+              aria-label="Example platforms"
+              className="flex flex-wrap gap-2"
             >
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-700/60">
-                <div className="flex items-center gap-2">
-                  <PlatformLogo
-                    platform={grp.platform}
-                    className="w-5 h-5 shrink-0"
-                    idSuffix={`group-${grp.platform}`}
-                  />
-                  <span className="text-xs font-mono font-semibold uppercase tracking-[0.06em] text-[#F1F5F9]">
-                    {grp.group}
-                  </span>
-                </div>
-                <span className="text-[10px] font-mono text-[#94A3B8]">
-                  Tap to test
-                </span>
-              </div>
+              {EXAMPLE_GROUPS.map((grp) => {
+                const selected = activeExamplePlatform === grp.platform;
+                return (
+                  <button
+                    key={`tab-${grp.platform}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveExamplePlatform(grp.platform)}
+                    className={`inline-flex items-center gap-2 px-3.5 min-h-[44px] rounded-full text-xs font-medium border transition-colors ${
+                      selected
+                        ? "bg-[#1E293B] text-white border-[#38BDF8]"
+                        : "bg-[#0B0E14] text-[#CBD5E1] border-white/10 hover:text-white hover:border-white/25"
+                    }`}
+                  >
+                    <PlatformLogo
+                      platform={grp.platform}
+                      className="w-4 h-4 shrink-0"
+                      idSuffix={`tab-${grp.platform}`}
+                    />
+                    <span>{grp.platform}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-              <div className="space-y-2.5">
+            {EXAMPLE_GROUPS.filter(
+              (g) => g.platform === activeExamplePlatform
+            ).map((grp) => (
+              <div
+                key={`panel-${grp.platform}`}
+                role="tabpanel"
+                className="grid grid-cols-1 md:grid-cols-2 gap-3"
+              >
                 {grp.items.map((item) => (
                   <button
                     key={item.label}
                     type="button"
                     onClick={() => handleSelectExample(grp, item)}
-                    className="glass-well w-full text-left rounded-xl hover:border-[#E00000]/50 hover:bg-[#1E293B]/90 p-3.5 space-y-1.5"
+                    className="glass-well w-full text-left rounded-xl hover:border-[#38BDF8]/60 hover:bg-[#171D28] p-4 space-y-1.5 min-h-[44px]"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#F1F5F9]">
+                      <span className="text-sm font-semibold text-[#F1F5F9]">
                         {item.label}
                       </span>
                       {item.warningTag && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#F59E0B]/20 text-[#FBBF24] border border-[#FFA97B]/80">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#F59E0B]/20 text-[#FBBF24] border border-[#F59E0B]/45">
                           {item.warningTag}
                         </span>
                       )}
                       {item.highlightTag && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#22C55E]/20 text-[#4ADE80] border border-[#7BD848]/70">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#22C55E]/20 text-[#4ADE80] border border-[#22C55E]/45">
                           {item.highlightTag}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
                       &ldquo;{item.text}&rdquo;
                     </p>
                   </button>
                 ))}
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
