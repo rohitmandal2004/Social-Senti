@@ -1380,7 +1380,11 @@ export default function AnalyzePage({ onApiStatusChange }) {
                         </p>
                       </div>
                       <div className="flex items-center justify-between text-[11px] font-mono text-[#64748B] pt-2 border-t border-white/5">
-                        <span className="truncate">{item.hint || "General"}</span>
+                        <span className="truncate">
+                          {typeof item.hint === "string"
+                            ? item.hint
+                            : item.hint?.platform || item.hint?.group || "General"}
+                        </span>
                         <span className="text-[#94A3B8]">Flip ↻</span>
                       </div>
                     </div>
