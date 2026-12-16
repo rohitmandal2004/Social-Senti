@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { BrandLogo } from "./PlatformLogo";
 
@@ -308,7 +308,6 @@ function SlimeIndicatorTrack({ slime, insetClass = "top-1 bottom-1" }) {
 
 export default function Navbar({ apiHealthy }) {
   const location = useLocation();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const activeIdx = Math.max(
     0,
@@ -320,48 +319,71 @@ export default function Navbar({ apiHealthy }) {
   );
 
   const topBarSlime = useSlimeDropletIndicator(activeIdx);
-
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-    function onKey(e) {
-      if (e.key === "Escape") setMobileMenuOpen(false);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [mobileMenuOpen]);
+  const mobileBottomSlime = useSlimeDropletIndicator(activeIdx);
 
   return (
     <>
-      {/* Top Header: Compact responsive bar on Mobile/Tablet (< lg); Full Liquid Glass pill bar on Desktop (lg+) */}
-      <header className="pt-3 pb-3 md:pb-4 sticky top-0 z-30 px-3 sm:px-6 lg:px-8 xl:px-10 bg-gradient-to-b from-[#090C10] via-[#090C10]/95 to-transparent">
-        <div className="max-w-[1560px] mx-auto">
-          <div className="relative min-h-[60px] lg:h-[72px] flex items-center justify-between gap-2 sm:gap-3">
-            {/* Brand: Always visible */}
+      {/* Crystal-clear optical water refraction filter for the Liquid Glass nav */}
+      <svg
+        width="0"
+        height="0"
+        className="absolute pointer-events-none"
+        aria-hidden="true"
+      >
+        <defs>
+          <filter
+            id="liquid-water-refract"
+            x="-10%"
+            y="-10%"
+            width="120%"
+            height="120%"
+            filterUnits="objectBoundingBox"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.012 0.028"
+              numOctaves="2"
+              seed="7"
+              result="noise"
+            />
+            <feGaussianBlur in="noise" stdDeviation="2.5" result="smoothMap" />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="smoothMap"
+              scale="16"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+        </defs>
+      </svg>
+
+      {/* Top Header: Centered bigger VibeLens logo on Mobile; Liquid Glass capsule on Tablet/Desktop (md+) */}
+      <header className="pt-4 pb-1 md:pt-3 md:pb-5 md:sticky md:top-0 z-30 px-4 sm:px-6 lg:px-8 xl:px-10 md:bg-gradient-to-b md:from-[#090C10] md:via-[#090C10]/95 md:to-transparent">
+        <div className="max-w-[1560px] mx-auto transition-colors">
+          <div className="relative md:h-[72px] flex items-center justify-center md:justify-between gap-3">
+            {/* Brand: Centered on Mobile (< 768px), Left-aligned on Tablet/Desktop */}
             <NavLink
               to="/"
-              className="flex items-center gap-2.5 text-[#F1F5F9] min-w-0 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
+              className="flex items-center gap-3 md:gap-2.5 text-[#F1F5F9] min-w-0 py-1 md:py-0 rounded-xl focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
             >
-              <BrandLogo className="w-11 h-11 sm:w-12 sm:h-12 lg:w-14 lg:h-14 shrink-0" />
+              <BrandLogo className="w-16 h-16 md:w-14 md:h-14 shrink-0 drop-shadow-sm" />
               <div className="truncate text-left">
-                <span className="text-xl sm:text-2xl lg:text-xl font-bold tracking-tight block leading-none truncate">
+                <span className="text-[30px] md:text-xl font-bold tracking-tight block leading-none truncate">
                   <span className="text-[#F1F5F9]">Vibe</span>
                   <span className="text-[#4ADE80]">Lens</span>
                 </span>
-                <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#A3B3C6] block mt-0.5 truncate">
+                <span className="text-xs md:text-[10px] font-mono uppercase tracking-[0.16em] text-[#A3B3C6] block mt-1 md:mt-0.5 truncate">
                   Decode · Analyze · Feel
                 </span>
               </div>
             </NavLink>
 
-            {/* Desktop Navigation Pill (lg: 1024px+) */}
+            {/* Tablet & Desktop Navigation with Liquid Glass Capsule (md: 768px+) */}
             <nav
               ref={topBarSlime.containerRef}
               aria-label="Primary navigation"
-              className="hidden lg:flex relative items-center gap-1.5 p-2 rounded-full liquid-glass-nav"
+              className="hidden md:flex relative items-center gap-1.5 p-2 rounded-full liquid-glass-nav"
             >
               <SlimeIndicatorTrack
                 slime={topBarSlime}
@@ -376,10 +398,10 @@ export default function Navbar({ apiHealthy }) {
                     topBarSlime.itemRefs.current[idx] = el;
                   }}
                   className={({ isActive }) =>
-                    `relative z-10 inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-full text-sm transition-colors duration-150 whitespace-nowrap active:scale-[0.98] ${
+                    `relative z-10 inline-flex items-center gap-2 px-4 lg:px-6 py-2.5 min-h-[44px] rounded-full text-sm lg:text-[15px] transition-colors duration-200 whitespace-nowrap ${
                       isActive
                         ? "text-white font-semibold underline decoration-white/65 decoration-2 underline-offset-4"
-                        : "text-[#CBD5E1] hover:text-white"
+                        : "text-white/80 hover:text-white"
                     }`
                   }
                 >
@@ -393,137 +415,76 @@ export default function Navbar({ apiHealthy }) {
               ))}
             </nav>
 
-            {/* Right Controls: Prominent Analyze CTA + Menu Button on Mobile/Tablet (< lg), API Status on Desktop */}
-            <div className="flex items-center gap-2 shrink-0">
-              <NavLink
-                to="/"
-                end
-                className={({ isActive }) =>
-                  `lg:hidden inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-full text-xs sm:text-sm font-semibold transition-colors active:scale-[0.98] ${
-                    isActive
-                      ? "glass-droplet-pill text-white"
-                      : "bg-[#171C26] text-white border border-white/20 hover:bg-[#1E2532]"
-                  }`
-                }
-              >
-                {NAV_ITEMS[0].icon(location.pathname === "/")}
-                <span>Analyze</span>
-              </NavLink>
-
-              <button
-                type="button"
-                aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-                aria-expanded={mobileMenuOpen}
-                aria-controls="responsive-nav-menu"
-                onClick={() => setMobileMenuOpen((v) => !v)}
-                className="lg:hidden inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] min-w-[44px] rounded-full bg-[#171C26] border border-white/15 text-xs font-medium text-[#E2E8F0] hover:text-white hover:border-white/30 active:scale-[0.97] transition-colors"
-              >
-                <svg
-                  className="w-5 h-5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
-                >
-                  {mobileMenuOpen ? (
-                    <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-                  ) : (
-                    <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
-                  )}
-                </svg>
-                <span className="hidden sm:inline">Menu</span>
-              </button>
-
-              {/* Live API Status Pill */}
-              <span
-                title={
-                  apiHealthy === true
-                    ? "FastAPI backend connected"
-                    : apiHealthy === false
-                    ? "FastAPI backend offline"
-                    : "Checking backend status"
-                }
-                className="hidden sm:inline-flex items-center gap-2 px-3 py-2 min-h-[40px] rounded-full text-xs font-mono text-[#E2E8F0] glass-pill"
-              >
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    apiHealthy === true
-                      ? "bg-[#22C55E] ring-2 ring-[#22C55E]/35"
-                      : apiHealthy === false
-                      ? "bg-[#FF1244] ring-2 ring-[#FF1244]/35"
-                      : "bg-[#F59E0B]"
-                  }`}
-                />
-                <span>
-                  {apiHealthy === true
-                    ? "API Ready"
-                    : apiHealthy === false
-                    ? "Offline"
-                    : "Checking"}
-                </span>
-              </span>
-            </div>
-          </div>
-
-          {/* Accessible Tablet & Mobile Navigation Drawer (< lg) */}
-          {mobileMenuOpen && (
-            <nav
-              id="responsive-nav-menu"
-              aria-label="Mobile navigation"
-              className="lg:hidden mt-2.5 rounded-2xl bg-[#11151D] border border-white/15 p-2 shadow-2xl space-y-1 animate-fade-up"
+            {/* Live API Status Pill: Shown on Tablet/Desktop */}
+            <span
+              title={
+                apiHealthy === true
+                  ? "FastAPI backend connected"
+                  : apiHealthy === false
+                  ? "FastAPI backend offline"
+                  : "Checking backend status"
+              }
+              className="hidden md:inline-flex glass-pill items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-full text-xs font-mono text-[#E2E8F0] shrink-0"
             >
-              {NAV_ITEMS.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === "/"}
-                  className={({ isActive }) =>
-                    `flex items-center justify-between gap-3 px-4 min-h-[44px] rounded-xl text-sm transition-colors ${
-                      isActive
-                        ? "bg-[#1E293B] text-white font-semibold border border-white/25"
-                        : "text-[#CBD5E1] hover:bg-[#171C26] hover:text-white"
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <span className="inline-flex items-center gap-2.5">
-                        {item.icon(isActive)}
-                        <span>{item.label}</span>
-                      </span>
-                      {isActive && (
-                        <span className="text-[10px] font-mono uppercase tracking-[0.06em] px-2 py-0.5 rounded-full bg-white/10 text-white">
-                          Active
-                        </span>
-                      )}
-                    </>
-                  )}
-                </NavLink>
-              ))}
-              <div className="sm:hidden flex items-center justify-between px-4 py-2 border-t border-white/10 text-xs font-mono text-[#A3B3C6]">
-                <span>Backend Status</span>
-                <span className="inline-flex items-center gap-1.5 text-white">
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      apiHealthy === true
-                        ? "bg-[#22C55E]"
-                        : apiHealthy === false
-                        ? "bg-[#FF1244]"
-                        : "bg-[#F59E0B]"
-                    }`}
-                  />
-                  {apiHealthy === true
-                    ? "API Ready"
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  apiHealthy === true
+                    ? "bg-[#22C55E] ring-2 ring-[#22C55E]/35"
                     : apiHealthy === false
-                    ? "Offline"
-                    : "Checking"}
-                </span>
-              </div>
-            </nav>
-          )}
+                    ? "bg-[#FF1244] ring-2 ring-[#FF1244]/35"
+                    : "bg-[#F59E0B]"
+                }`}
+              />
+              <span>
+                {apiHealthy === true
+                  ? "API Ready"
+                  : apiHealthy === false
+                  ? "Offline"
+                  : "Checking"}
+              </span>
+            </span>
+          </div>
         </div>
       </header>
+
+      {/* Mobile View (< 768px): Floating Liquid Glass Bottom Dock */}
+      <div className="md:hidden fixed bottom-3.5 inset-x-3.5 z-40 pointer-events-none flex justify-center pb-safe-dock">
+        <nav
+          ref={mobileBottomSlime.containerRef}
+          aria-label="Primary mobile navigation"
+          className="pointer-events-auto glass-bottom-dock relative grid grid-cols-4 items-center w-full max-w-[390px] p-1.5 rounded-full"
+        >
+          <SlimeIndicatorTrack
+            slime={mobileBottomSlime}
+            insetClass="top-1.5 bottom-1.5"
+          />
+
+          {NAV_ITEMS.map((item, idx) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === "/"}
+              ref={(el) => {
+                mobileBottomSlime.itemRefs.current[idx] = el;
+              }}
+              className={({ isActive }) =>
+                `relative z-10 flex flex-col items-center justify-center gap-0.5 py-2 px-1 min-h-[44px] rounded-full transition-colors duration-150 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] ${
+                  isActive ? "text-white font-semibold" : "text-white/90"
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  {item.icon(isActive)}
+                  <span className="text-[10px] leading-tight tracking-tight">
+                    {item.mobileLabel}
+                  </span>
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
     </>
   );
 }
