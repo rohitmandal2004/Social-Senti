@@ -11,7 +11,7 @@
 
 .scroll-stack__inner {
   position: relative;
-  padding-inline: clamp(0.65rem, 4vw, 4rem);
+  padding-inline: clamp(0.65rem, 2.5vw, 2rem);
 }
 
 .scroll-stack__slot {

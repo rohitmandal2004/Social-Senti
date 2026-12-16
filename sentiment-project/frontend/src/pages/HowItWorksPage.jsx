@@ -215,11 +215,11 @@ export default function HowItWorksPage() {
             {PIPELINE_STEPS.map((item, idx) => (
               <ScrollStackItem
                 key={item.step}
-                itemClassName="!h-auto min-h-[16rem] sm:min-h-[18.5rem] !p-4 sm:!p-8 !bg-[#141A26] !text-[#F1F5F9] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_18px_40px_-18px_rgba(0,0,0,0.85)] flex flex-col justify-between gap-3.5 sm:gap-5 max-w-4xl mx-auto"
+                itemClassName="!h-auto min-h-[16rem] sm:min-h-[17rem] !p-4 sm:!p-7 lg:!p-8 !bg-[#141A26] !text-[#F1F5F9] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_18px_40px_-18px_rgba(0,0,0,0.85)]"
               >
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2.5">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
+                  <div className="lg:col-span-5 space-y-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
                       <span className="px-3 py-1 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/40 font-mono text-xs font-semibold text-[#FBBF24] shrink-0">
                         Step {item.step}
                       </span>
@@ -227,51 +227,53 @@ export default function HowItWorksPage() {
                         0{idx + 1} / 0{PIPELINE_STEPS.length}
                       </span>
                     </div>
-                    <code className="font-mono text-[11px] sm:text-xs text-[#A3B3C6] bg-white/[0.04] border border-white/10 px-2.5 py-1 rounded-lg truncate max-w-full">
-                      {item.code}
-                    </code>
-                  </div>
 
-                  <div className="space-y-1.5">
                     <h3 className="font-bold tracking-tight text-xl sm:text-2xl text-white">
                       {item.title}
                     </h3>
                     <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
                       {item.summary}
                     </p>
+
+                    <div className="pt-1 flex flex-wrap items-center gap-3">
+                      <code className="font-mono text-[11px] sm:text-xs text-[#A3B3C6] bg-white/[0.04] border border-white/10 px-2.5 py-1 rounded-lg truncate max-w-full">
+                        {item.code}
+                      </code>
+                      {item.platforms && (
+                        <div className="flex items-center gap-2">
+                          {item.platforms.map((p) => (
+                            <PlatformLogo
+                              key={p}
+                              platform={p}
+                              className="w-5 h-5"
+                              idSuffix={`pipe-${p}`}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
 
-                  <ul className="space-y-2 pt-1">
-                    {item.highlights.map((point) => (
-                      <li
-                        key={point}
-                        className="flex items-start gap-2.5 text-xs sm:text-sm text-[#94A3B8] leading-snug"
-                      >
-                        <span
-                          className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#4ADE80] shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="lg:col-span-7 rounded-2xl bg-[#0B0F17]/80 border border-white/10 p-4 sm:p-5">
+                    <p className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#64748B] mb-3">
+                      Stage Details
+                    </p>
+                    <ul className="space-y-2.5">
+                      {item.highlights.map((point) => (
+                        <li
+                          key={point}
+                          className="flex items-start gap-2.5 text-xs sm:text-sm text-[#E2E8F0] leading-relaxed"
+                        >
+                          <span
+                            className="mt-2 w-1.5 h-1.5 rounded-full bg-[#4ADE80] shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
-
-                {item.platforms && (
-                  <div className="pt-3 flex flex-wrap items-center gap-2.5 border-t border-white/10">
-                    <span className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] mr-1">
-                      Sources
-                    </span>
-                    {item.platforms.map((p) => (
-                      <PlatformLogo
-                        key={p}
-                        platform={p}
-                        className="w-5 h-5"
-                        idSuffix={`pipe-${p}`}
-                      />
-                    ))}
-                  </div>
-                )}
               </ScrollStackItem>
             ))}
           </ScrollStack>
