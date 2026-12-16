@@ -200,22 +200,22 @@ export default function HowItWorksPage() {
           </span>
         </div>
 
-        <div className="h-[460px] sm:h-[500px] rounded-3xl border border-white/10 bg-[#0B0F17]/75 overflow-hidden">
+        <div className="h-[540px] sm:h-[520px] rounded-3xl border border-white/15 bg-[#0B0F17]/80 overflow-hidden">
           <ScrollStack
-            itemDistance={64}
-            itemStackDistance={20}
-            stackPosition="10%"
-            itemScale={0.04}
-            baseScale={0.84}
-            dimAmount={0.22}
-            holdDistance={120}
+            itemDistance={56}
+            itemStackDistance={14}
+            stackPosition="6%"
+            itemScale={0.035}
+            baseScale={0.86}
+            dimAmount={0.18}
+            holdDistance={100}
             smoothScroll={true}
             snap={true}
           >
             {PIPELINE_STEPS.map((item, idx) => (
               <ScrollStackItem
                 key={item.step}
-                itemClassName="!h-auto min-h-[17rem] sm:min-h-[18.5rem] !p-6 sm:!p-8 !bg-[#121722] !text-[#F1F5F9] border border-white/10 flex flex-col justify-between gap-5 max-w-4xl mx-auto"
+                itemClassName="!h-auto min-h-[16rem] sm:min-h-[18.5rem] !p-4 sm:!p-8 !bg-[#141A26] !text-[#F1F5F9] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_18px_40px_-18px_rgba(0,0,0,0.85)] flex flex-col justify-between gap-3.5 sm:gap-5 max-w-4xl mx-auto"
               >
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2.5">
