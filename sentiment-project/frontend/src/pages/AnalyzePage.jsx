@@ -560,6 +560,40 @@ export default function AnalyzePage({ onApiStatusChange }) {
                 </span>{" "}
                 with live baseline comparison.
               </p>
+
+              {/* Moving Platform Logos Carousel */}
+              <div className="pt-1 platform-carousel-viewport">
+                <div className="platform-carousel-track">
+                  {[0, 1].map((dupIdx) => (
+                    <div
+                      key={dupIdx}
+                      aria-hidden={dupIdx === 1}
+                      className={`flex items-center gap-2.5 pr-2.5 shrink-0 ${
+                        dupIdx === 1 ? "platform-carousel-duplicate" : ""
+                      }`}
+                    >
+                      {SUPPORTED_PLATFORMS.map((p) => (
+                        <span
+                          key={`${dupIdx}-${p.name}`}
+                          className="glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs text-[#F1F5F9] shrink-0 select-none"
+                        >
+                          <PlatformLogo
+                            platform={p.name}
+                            className="w-5 h-5 shrink-0"
+                            idSuffix={`hero-${dupIdx}-${p.name}`}
+                          />
+                          <span className="font-medium">{p.name}</span>
+                          {p.trained && (
+                            <span className="px-1.5 py-0.2 rounded-full bg-[#22C55E]/20 text-[10px] font-mono font-semibold text-[#4ADE80]">
+                              trained
+                            </span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {/* Compact Telemetry Summary */}
