@@ -13,7 +13,7 @@ import {
 import { predictBatchCsv } from "../api";
 import ActionButton from "../components/ActionButton";
 import BackendErrorBanner from "../components/BackendErrorBanner";
-import PillButton from "../components/PillButton";
+import HoldButton from "../components/HoldButton";
 import { PlatformLogo } from "../components/PlatformLogo";
 import { SENTIMENT_STYLES, SentimentBadge } from "../components/SentimentBadge";
 
@@ -358,13 +358,18 @@ export default function BatchPage({ onApiStatusChange }) {
             </p>
           </div>
 
-          <PillButton
-            size="sm"
-            onClick={handleDownloadSampleCsv}
+          <HoldButton
+            size="md"
+            radius={14}
+            holdTime={750}
+            fillColor="#2563eb"
+            doneLabel="Downloaded"
+            onHold={handleDownloadSampleCsv}
+            onTap={handleDownloadSampleCsv}
             className="w-full sm:w-auto shrink-0"
           >
             Download Sample CSV
-          </PillButton>
+          </HoldButton>
         </div>
       </section>
 
@@ -558,13 +563,18 @@ export default function BatchPage({ onApiStatusChange }) {
             </div>
           </div>
 
-          <PillButton
+          <HoldButton
             size="sm"
-            onClick={handleDownloadSampleCsv}
+            radius={14}
+            holdTime={750}
+            fillColor="#2563eb"
+            doneLabel="Downloaded"
+            onHold={handleDownloadSampleCsv}
+            onTap={handleDownloadSampleCsv}
             className="w-full"
           >
             Download Sample CSV
-          </PillButton>
+          </HoldButton>
         </aside>
       </div>
 

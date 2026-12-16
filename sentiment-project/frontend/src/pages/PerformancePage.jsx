@@ -18,8 +18,8 @@ import {
   getArtifactUrl,
 } from "../api";
 import BackendErrorBanner from "../components/BackendErrorBanner";
+import HoldButton from "../components/HoldButton";
 import InfoTooltip from "../components/InfoTooltip";
-import PillButton from "../components/PillButton";
 import {
   PlatformChip,
   PlatformLogo,
@@ -198,9 +198,17 @@ export default function PerformancePage({ onApiStatusChange }) {
               Cold starts on free hosting can take up to 30 seconds on the first request.
             </p>
           )}
-          <PillButton size="sm" onClick={loadAll}>
+          <HoldButton
+            size="sm"
+            radius={14}
+            holdTime={700}
+            fillColor="#2563eb"
+            doneLabel="Retrying..."
+            onHold={loadAll}
+            onTap={loadAll}
+          >
             Retry
-          </PillButton>
+          </HoldButton>
         </div>
       </div>
     );

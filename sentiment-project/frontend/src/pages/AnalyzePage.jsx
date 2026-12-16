@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { fetchMetrics, predictSingleComment } from "../api";
 import ActionButton from "../components/ActionButton";
 import BackendErrorBanner from "../components/BackendErrorBanner";
-import PillButton from "../components/PillButton";
+import HoldButton from "../components/HoldButton";
 import {
   PlatformChip,
   PlatformLogo,
@@ -814,38 +814,56 @@ export default function AnalyzePage({ onApiStatusChange }) {
                   <span>{selectedHint.group}</span>
                 </span>
               )}
-              <PillButton
-                size="xs"
-                active={compareMode}
-                ariaPressed={compareMode}
-                title="Compare two comments side-by-side"
-                onClick={() => {
+              <HoldButton
+                size="sm"
+                radius={999}
+                holdTime={700}
+                fillColor={compareMode ? "#22c55e" : "#2563eb"}
+                doneLabel={compareMode ? "Off" : "A/B On"}
+                onHold={() => {
+                  setCompareMode((v) => !v);
+                  if (compareMode) setCompareResult(null);
+                }}
+                onTap={() => {
                   setCompareMode((v) => !v);
                   if (compareMode) setCompareResult(null);
                 }}
               >
-                Compare A/B
-              </PillButton>
-              <PillButton
-                size="xs"
-                active={liveMode}
-                ariaPressed={liveMode}
-                title="Automatically analyze as you type"
-                onClick={() => setLiveMode((v) => !v)}
+                {compareMode ? "Compare A/B (On)" : "Compare A/B"}
+              </HoldButton>
+              <HoldButton
+                size="sm"
+                radius={999}
+                holdTime={700}
+                fillColor={liveMode ? "#dc3745" : "#22c55e"}
+                doneLabel={liveMode ? "Paused" : "Live On"}
+                onHold={() => setLiveMode((v) => !v)}
+                onTap={() => setLiveMode((v) => !v)}
               >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    liveMode ? "bg-[#15803D] animate-pulse" : "bg-slate-600"
-                  }`}
-                />
-                Live
-              </PillButton>
-              <PillButton size="xs" onClick={handleRandomSample}>
+                {liveMode ? "Live (On)" : "Live"}
+              </HoldButton>
+              <HoldButton
+                size="sm"
+                radius={999}
+                holdTime={650}
+                fillColor="#2563eb"
+                doneLabel="Loaded"
+                onHold={handleRandomSample}
+                onTap={handleRandomSample}
+              >
                 Random
-              </PillButton>
-              <PillButton size="xs" onClick={handlePasteClipboard}>
+              </HoldButton>
+              <HoldButton
+                size="sm"
+                radius={999}
+                holdTime={650}
+                fillColor="#2563eb"
+                doneLabel="Pasted"
+                onHold={handlePasteClipboard}
+                onTap={handlePasteClipboard}
+              >
                 Paste
-              </PillButton>
+              </HoldButton>
             </div>
           </div>
 
@@ -911,17 +929,21 @@ export default function AnalyzePage({ onApiStatusChange }) {
 
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 {text && (
-                  <PillButton
+                  <HoldButton
                     size="sm"
-                    onClick={() => {
+                    radius={14}
+                    holdTime={900}
+                    fillColor="#dc3745"
+                    doneLabel="Cleared"
+                    onHold={() => {
                       setText("");
                       setResult(null);
                       setValidationError("");
                       setSelectedHint(null);
                     }}
                   >
-                    Clear
-                  </PillButton>
+                    Hold to clear
+                  </HoldButton>
                 )}
                 <ActionButton
                   type="submit"
@@ -1179,17 +1201,32 @@ export default function AnalyzePage({ onApiStatusChange }) {
                         What the model saw ({cleanedTokens.length} tokens)
                       </p>
                       <div className="flex items-center gap-2">
-                        <PillButton
-                          size="xs"
-                          active={copiedKey === "tokens"}
-                          onClick={() => handleCopy(result.cleaned_text, "tokens")}
+                        <HoldButton
+                          size="sm"
+                          radius={999}
+                          holdTime={650}
+                          fillColor="#2563eb"
+                          doneLabel="Copied"
+                          onHold={() => handleCopy(result.cleaned_text, "tokens")}
+                          onTap={() => handleCopy(result.cleaned_text, "tokens")}
                         >
                           {copiedKey === "tokens" ? "Copied" : "Copy tokens"}
-                        </PillButton>
-                        <PillButton
-                          size="xs"
-                          active={copiedKey === "summary"}
-                          onClick={() =>
+                        </HoldButton>
+                        <HoldButton
+                          size="sm"
+                          radius={999}
+                          holdTime={650}
+                          fillColor="#2563eb"
+                          doneLabel="Copied"
+                          onHold={() =>
+                            handleCopy(
+                              `${result.label} (${(
+                                result.confidence * 100
+                              ).toFixed(1)}%) | cleaned: ${result.cleaned_text}`,
+                              "summary"
+                            )
+                          }
+                          onTap={() =>
                             handleCopy(
                               `${result.label} (${(
                                 result.confidence * 100
@@ -1199,7 +1236,7 @@ export default function AnalyzePage({ onApiStatusChange }) {
                           }
                         >
                           {copiedKey === "summary" ? "Copied" : "Copy result"}
-                        </PillButton>
+                        </HoldButton>
                       </div>
                     </div>
 
@@ -1236,19 +1273,38 @@ export default function AnalyzePage({ onApiStatusChange }) {
               Recent Checks ({recentHistory.length})
             </h2>
             <div className="flex flex-wrap items-center gap-2">
-              <PillButton size="xs" onClick={() => handleExportHistory("csv")}>
-                Export CSV
-              </PillButton>
-              <PillButton size="xs" onClick={() => handleExportHistory("json")}>
-                Export JSON
-              </PillButton>
-              <button
-                type="button"
-                onClick={() => setRecentHistory([])}
-                className="text-[11px] font-mono text-[#94A3B8] hover:text-[#EF4444] ml-1"
+              <HoldButton
+                size="sm"
+                radius={14}
+                holdTime={700}
+                fillColor="#2563eb"
+                doneLabel="Exported"
+                onHold={() => handleExportHistory("csv")}
+                onTap={() => handleExportHistory("csv")}
               >
-                Clear
-              </button>
+                Export CSV
+              </HoldButton>
+              <HoldButton
+                size="sm"
+                radius={14}
+                holdTime={700}
+                fillColor="#2563eb"
+                doneLabel="Exported"
+                onHold={() => handleExportHistory("json")}
+                onTap={() => handleExportHistory("json")}
+              >
+                Export JSON
+              </HoldButton>
+              <HoldButton
+                size="sm"
+                radius={14}
+                holdTime={1000}
+                fillColor="#dc3745"
+                doneLabel="Cleared"
+                onHold={() => setRecentHistory([])}
+              >
+                Hold to clear
+              </HoldButton>
             </div>
           </div>
 
