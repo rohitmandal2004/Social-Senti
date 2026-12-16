@@ -1453,17 +1453,12 @@ export default function AnalyzePage({ onApiStatusChange }) {
       )}
 
       {/* Expandable Browse Examples Panel (Platform Tabs — no duplication with Quick Presets) */}
-      <section className="editorial-card p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="font-bold tracking-tight text-xl sm:text-2xl text-[#F1F5F9]">
-                Browse Examples Library
-              </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/10 font-mono text-[11px] text-[#94A3B8]">
-                {EXAMPLE_GROUPS.length} platforms
-              </span>
-            </div>
+      <section className="editorial-card p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="font-bold tracking-tight text-lg sm:text-xl text-[#F1F5F9]">
+              Browse Examples Library
+            </h2>
             <p className="text-xs sm:text-sm text-[#94A3B8]">
               Platform labels are style hints only — the model never uses platform as an input feature.
             </p>
@@ -1473,7 +1468,7 @@ export default function AnalyzePage({ onApiStatusChange }) {
             aria-expanded={browseExamplesOpen}
             aria-controls="browse-examples-panel"
             onClick={() => setBrowseExamplesOpen((v) => !v)}
-            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-full bg-white/[0.05] border border-white/15 text-xs sm:text-sm font-medium text-[#E2E8F0] hover:text-white hover:bg-white/[0.09] hover:border-white/30 transition-all shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-full bg-[#151B26] border border-white/15 text-xs sm:text-sm font-medium text-[#E2E8F0] hover:text-white hover:border-white/30 transition-colors shrink-0"
           >
             <span>{browseExamplesOpen ? "Hide examples" : "Browse examples"}</span>
             <svg
@@ -1494,12 +1489,12 @@ export default function AnalyzePage({ onApiStatusChange }) {
         {browseExamplesOpen && (
           <div
             id="browse-examples-panel"
-            className="space-y-4 pt-4 border-t border-white/10 animate-fade-up"
+            className="space-y-4 pt-4 border-t border-white/10"
           >
             <div
               role="tablist"
               aria-label="Example platforms"
-              className="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-[#0B0E14]/90 border border-white/10 max-w-full"
+              className="flex flex-wrap gap-2"
             >
               {EXAMPLE_GROUPS.map((grp) => {
                 const selected = activeExamplePlatform === grp.platform;
@@ -1510,10 +1505,10 @@ export default function AnalyzePage({ onApiStatusChange }) {
                     role="tab"
                     aria-selected={selected}
                     onClick={() => setActiveExamplePlatform(grp.platform)}
-                    className={`inline-flex items-center gap-2 px-3.5 min-h-[42px] rounded-xl text-xs sm:text-[13px] font-medium border transition-all ${
+                    className={`inline-flex items-center gap-2 px-3.5 min-h-[42px] rounded-full text-xs sm:text-[13px] font-medium border transition-colors ${
                       selected
-                        ? "bg-[#FF1244]/15 text-white border-[#FF1244]/60 shadow-[0_0_18px_-6px_rgba(255,18,68,0.6)]"
-                        : "bg-transparent text-[#94A3B8] border-transparent hover:text-white hover:bg-white/[0.05]"
+                        ? "bg-[#FF1244] text-white border-[#FF1244]"
+                        : "bg-[#0F141D] text-[#CBD5E1] border-white/10 hover:text-white hover:border-white/25"
                     }`}
                   >
                     <PlatformLogo
@@ -1533,49 +1528,33 @@ export default function AnalyzePage({ onApiStatusChange }) {
               <div
                 key={`panel-${grp.platform}`}
                 role="tabpanel"
-                className="grid grid-cols-1 md:grid-cols-2 gap-3.5"
+                className="grid grid-cols-1 md:grid-cols-2 gap-3"
               >
                 {grp.items.map((item) => (
                   <button
                     key={item.label}
                     type="button"
                     onClick={() => handleSelectExample(grp, item)}
-                    className="group relative w-full text-left rounded-2xl bg-[#111622]/90 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-[#FF1244]/50 hover:bg-[#151C2B] hover:-translate-y-0.5 transition-all duration-200 p-4 sm:p-5 flex flex-col justify-between gap-3.5 min-h-[44px]"
+                    className="w-full text-left rounded-xl bg-[#0F141D] border border-white/10 hover:border-white/25 hover:bg-[#151C28] transition-colors p-4 space-y-1.5 min-h-[44px]"
                   >
-                    <div className="space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-2 text-sm sm:text-[15px] font-semibold text-[#F1F5F9] group-hover:text-white">
-                          <PlatformLogo
-                            platform={grp.platform}
-                            className="w-4 h-4 shrink-0 opacity-90"
-                            idSuffix={`card-${grp.platform}-${item.label}`}
-                          />
-                          <span>{item.label}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-[#F1F5F9]">
+                        {item.label}
+                      </span>
+                      {item.warningTag && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/40">
+                          {item.warningTag}
                         </span>
-                        {item.warningTag && (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.06em] bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/40">
-                            {item.warningTag}
-                          </span>
-                        )}
-                        {item.highlightTag && (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.06em] bg-[#22C55E]/15 text-[#4ADE80] border border-[#22C55E]/40">
-                            {item.highlightTag}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
-                        &ldquo;{item.text}&rdquo;
-                      </p>
+                      )}
+                      {item.highlightTag && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#22C55E]/15 text-[#4ADE80] border border-[#22C55E]/40">
+                          {item.highlightTag}
+                        </span>
+                      )}
                     </div>
-
-                    <div className="flex items-center justify-between pt-2.5 border-t border-white/[0.06] text-[11px] font-mono">
-                      <span className="text-[#64748B] group-hover:text-[#94A3B8] transition-colors">
-                        Style hint: {grp.platform}
-                      </span>
-                      <span className="text-[#94A3B8] group-hover:text-[#FF4D73] transition-colors">
-                        Load &amp; analyze →
-                      </span>
-                    </div>
+                    <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+                      &ldquo;{item.text}&rdquo;
+                    </p>
                   </button>
                 ))}
               </div>
