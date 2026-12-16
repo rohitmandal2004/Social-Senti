@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { useMemo } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import Dock from "./Dock";
 import { BrandLogo } from "./PlatformLogo";
 
 const NAV_ITEMS = [
@@ -9,7 +10,7 @@ const NAV_ITEMS = [
     mobileLabel: "Analyze",
     icon: (active) => (
       <svg
-        className="w-[18px] h-[18px]"
+        className="w-[52%] h-[52%]"
         viewBox="0 0 24 24"
         fill={active ? "currentColor" : "none"}
         stroke="currentColor"
@@ -29,7 +30,7 @@ const NAV_ITEMS = [
     mobileLabel: "Batch",
     icon: (active) => (
       <svg
-        className="w-[18px] h-[18px]"
+        className="w-[52%] h-[52%]"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -49,7 +50,7 @@ const NAV_ITEMS = [
     mobileLabel: "Metrics",
     icon: (active) => (
       <svg
-        className="w-[18px] h-[18px]"
+        className="w-[52%] h-[52%]"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -69,7 +70,7 @@ const NAV_ITEMS = [
     mobileLabel: "Pipeline",
     icon: (active) => (
       <svg
-        className="w-[18px] h-[18px]"
+        className="w-[52%] h-[52%]"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -86,279 +87,30 @@ const NAV_ITEMS = [
   },
 ];
 
-// Silky critically-damped dual-edge metallic glide
-const LEAD_EDGE_SPRING = { response: 0.30, zeta: 0.94 };
-const TRAIL_EDGE_SPRING = { response: 0.38, zeta: 0.96 };
-const VERTICAL_WOBBLE_SPRING = { response: 0.34, zeta: 0.92 };
-
-/**
- * Pure GPU-composited Dual-Edge Liquid Water Indicator.
- *
- * When moving between buttons, the leading edge surges toward the destination
- * while the trailing edge flows smoothly behind it, stretching a single
- * continuous glossy water/slime capsule across buttons with volume-conserving
- * vertical thinning (scaleY) and zero SVG filter lag (locked 60/120/144fps).
- */
-function useSlimeDropletIndicator(activeIndex) {
-  const containerRef = useRef(null);
-  const itemRefs = useRef([]);
-  const bodyElRef = useRef(null);
-  const shineElRef = useRef(null);
-  const glowElRef = useRef(null);
-
-  const stateRef = useRef({
-    initialized: false,
-    targetLeft: 0,
-    targetRight: 84,
-    left: 0,
-    vLeft: 0,
-    right: 84,
-    vRight: 0,
-    scaleY: 1,
-    vScaleY: 0,
-    movingRight: true,
-    rafId: null,
-    lastTs: 0,
-  });
-
-  const applyTransform = useCallback((x, w, sy) => {
-    const sx = Math.max(w / 100, 0.15).toFixed(4);
-    const syStr = Math.max(sy, 0.78).toFixed(4);
-    const transform = `translate3d(${x.toFixed(2)}px, 0, 0) scale3d(${sx}, ${syStr}, 1)`;
-
-    if (bodyElRef.current) {
-      bodyElRef.current.style.opacity = "1";
-      bodyElRef.current.style.transform = transform;
-    }
-    if (shineElRef.current) {
-      shineElRef.current.style.opacity = "1";
-      shineElRef.current.style.transform = transform;
-    }
-    if (glowElRef.current) {
-      glowElRef.current.style.opacity = "1";
-      glowElRef.current.style.transform = transform;
-    }
-  }, []);
-
-  const stepSpring = useCallback(
-    (ts) => {
-      const s = stateRef.current;
-      if (!bodyElRef.current) {
-        s.rafId = null;
-        return;
-      }
-
-      const rawDt = s.lastTs ? Math.min((ts - s.lastTs) / 1000, 0.032) : 1 / 60;
-      s.lastTs = ts;
-
-      // 4 sub-steps per frame for ultra-smooth curves at any monitor refresh rate
-      const subSteps = 4;
-      const dt = rawDt / subSteps;
-
-      const leftCfg = s.movingRight ? TRAIL_EDGE_SPRING : LEAD_EDGE_SPRING;
-      const rightCfg = s.movingRight ? LEAD_EDGE_SPRING : TRAIL_EDGE_SPRING;
-      const omegaL = (2 * Math.PI) / leftCfg.response;
-      const omegaR = (2 * Math.PI) / rightCfg.response;
-      const omegaY = (2 * Math.PI) / VERTICAL_WOBBLE_SPRING.response;
-
-      for (let step = 0; step < subSteps; step++) {
-        const aLeft =
-          -omegaL * omegaL * (s.left - s.targetLeft) -
-          2 * leftCfg.zeta * omegaL * s.vLeft;
-        s.vLeft += aLeft * dt;
-        s.left += s.vLeft * dt;
-
-        const aRight =
-          -omegaR * omegaR * (s.right - s.targetRight) -
-          2 * rightCfg.zeta * omegaR * s.vRight;
-        s.vRight += aRight * dt;
-        s.right += s.vRight * dt;
-
-        // Volume-conserving vertical squeeze when water stretches horizontally
-        const curW = Math.max(s.right - s.left, 24);
-        const targetW = Math.max(s.targetRight - s.targetLeft, 24);
-        const stretch = Math.max(0, (curW - targetW) / targetW);
-        const targetSY = Math.max(0.84, 1 - Math.min(stretch, 1.5) * 0.11);
-
-        const aY =
-          -omegaY * omegaY * (s.scaleY - targetSY) -
-          2 * VERTICAL_WOBBLE_SPRING.zeta * omegaY * s.vScaleY;
-        s.vScaleY += aY * dt;
-        s.scaleY += s.vScaleY * dt;
-      }
-
-      const curX = Math.min(s.left, s.right);
-      const curW = Math.max(Math.abs(s.right - s.left), 24);
-      applyTransform(curX, curW, s.scaleY);
-
-      const settled =
-        Math.abs(s.left - s.targetLeft) < 0.15 &&
-        Math.abs(s.vLeft) < 1.2 &&
-        Math.abs(s.right - s.targetRight) < 0.15 &&
-        Math.abs(s.vRight) < 1.2 &&
-        Math.abs(s.scaleY - 1) < 0.004 &&
-        Math.abs(s.vScaleY) < 0.05;
-
-      if (settled) {
-        s.left = s.targetLeft;
-        s.right = s.targetRight;
-        s.vLeft = 0;
-        s.vRight = 0;
-        s.scaleY = 1;
-        s.vScaleY = 0;
-        s.lastTs = 0;
-        s.rafId = null;
-        applyTransform(s.targetLeft, s.targetRight - s.targetLeft, 1);
-      } else {
-        s.rafId = requestAnimationFrame(stepSpring);
-      }
-    },
-    [applyTransform]
-  );
-
-  const syncTarget = useCallback(
-    (instant = false) => {
-      const btn = itemRefs.current[activeIndex];
-      if (!btn) return;
-
-      const nextLeft = btn.offsetLeft;
-      const nextW = btn.offsetWidth;
-      if (nextW <= 0) return;
-      const nextRight = nextLeft + nextW;
-
-      const s = stateRef.current;
-      s.movingRight = nextLeft >= s.left;
-      s.targetLeft = nextLeft;
-      s.targetRight = nextRight;
-
-      const prefersReduced =
-        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ??
-        false;
-
-      if (!s.initialized || instant || prefersReduced) {
-        s.initialized = true;
-        s.left = nextLeft;
-        s.right = nextRight;
-        s.vLeft = 0;
-        s.vRight = 0;
-        s.scaleY = 1;
-        s.vScaleY = 0;
-        applyTransform(nextLeft, nextW, 1);
-        return;
-      }
-
-      if (!s.rafId) {
-        s.lastTs = 0;
-        s.rafId = requestAnimationFrame(stepSpring);
-      }
-    },
-    [activeIndex, applyTransform, stepSpring]
-  );
-
-  useEffect(() => {
-    syncTarget(false);
-  }, [activeIndex, syncTarget]);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return undefined;
-    const ro = new ResizeObserver(() => syncTarget(true));
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-      if (stateRef.current.rafId) {
-        cancelAnimationFrame(stateRef.current.rafId);
-        stateRef.current.rafId = null;
-      }
-    };
-  }, [syncTarget]);
-
-  return { containerRef, itemRefs, bodyElRef, shineElRef, glowElRef };
-}
-
-function SlimeIndicatorTrack({ slime, insetClass = "top-1 bottom-1" }) {
-  return (
-    <>
-      {/* Soft ambient crimson reflection underneath the flowing water */}
-      <span
-        ref={slime.glowElRef}
-        aria-hidden="true"
-        style={{ opacity: 0, transformOrigin: "left center" }}
-        className={`pointer-events-none absolute ${insetClass} left-0 w-[100px] rounded-full bg-[#38BDF8]/18 blur-[8px] will-change-transform`}
-      />
-
-      {/* Continuous glossy liquid water capsule */}
-      <span
-        ref={slime.bodyElRef}
-        aria-hidden="true"
-        style={{ opacity: 0, transformOrigin: "left center" }}
-        className={`glass-droplet-pill pointer-events-none absolute ${insetClass} left-0 w-[100px] rounded-full will-change-transform`}
-      />
-
-      {/* 3D water-droplet top specular highlight */}
-      <span
-        ref={slime.shineElRef}
-        aria-hidden="true"
-        style={{ opacity: 0, transformOrigin: "left center" }}
-        className={`slime-droplet-shine pointer-events-none absolute ${insetClass} left-0 w-[100px] rounded-full will-change-transform`}
-      />
-    </>
-  );
-}
-
 export default function Navbar({ apiHealthy }) {
   const location = useLocation();
+  const navigate = useNavigate();
 
-  const activeIdx = Math.max(
-    0,
-    NAV_ITEMS.findIndex((item) =>
-      item.to === "/"
-        ? location.pathname === "/"
-        : location.pathname.startsWith(item.to)
-    )
+  const dockItems = useMemo(
+    () =>
+      NAV_ITEMS.map((item) => {
+        const isActive =
+          item.to === "/"
+            ? location.pathname === "/"
+            : location.pathname.startsWith(item.to);
+        return {
+          icon: item.icon(isActive),
+          label: item.label,
+          active: isActive,
+          onClick: () => navigate(item.to),
+        };
+      }),
+    [location.pathname, navigate]
   );
-
-  const topBarSlime = useSlimeDropletIndicator(activeIdx);
-  const mobileBottomSlime = useSlimeDropletIndicator(activeIdx);
 
   return (
     <>
-      {/* Crystal-clear optical water refraction filter for the Liquid Glass nav */}
-      <svg
-        width="0"
-        height="0"
-        className="absolute pointer-events-none"
-        aria-hidden="true"
-      >
-        <defs>
-          <filter
-            id="liquid-water-refract"
-            x="-10%"
-            y="-10%"
-            width="120%"
-            height="120%"
-            filterUnits="objectBoundingBox"
-          >
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.012 0.028"
-              numOctaves="2"
-              seed="7"
-              result="noise"
-            />
-            <feGaussianBlur in="noise" stdDeviation="2.5" result="smoothMap" />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="smoothMap"
-              scale="16"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
-
-      {/* Top Header: Centered bigger VibeLens logo on Mobile; Liquid Glass capsule on Tablet/Desktop (md+) */}
+      {/* Top Header: Centered bigger VibeLens logo on Mobile; Brand + macOS-style Dock + API pill on Tablet/Desktop (md+) */}
       <header className="pt-4 pb-1 md:pt-3 md:pb-5 md:sticky md:top-0 z-30 px-4 sm:px-6 lg:px-8 xl:px-10 md:bg-gradient-to-b md:from-[#090C10] md:via-[#090C10]/95 md:to-transparent">
         <div className="max-w-[1560px] mx-auto transition-colors">
           <div className="relative md:h-[72px] flex items-center justify-center md:justify-between gap-3">
@@ -379,40 +131,24 @@ export default function Navbar({ apiHealthy }) {
               </div>
             </NavLink>
 
-            {/* Tablet & Desktop Navigation with Liquid Glass Capsule (md: 768px+) */}
+            {/* Tablet & Desktop Navigation: React Bits macOS-style magnifying Dock (md: 768px+) */}
             <nav
-              ref={topBarSlime.containerRef}
               aria-label="Primary navigation"
-              className="hidden md:flex relative items-center gap-1.5 p-2 rounded-full liquid-glass-nav"
+              className="hidden md:block relative w-[280px] lg:w-[320px] h-[72px] shrink-0"
             >
-              <SlimeIndicatorTrack
-                slime={topBarSlime}
-                insetClass="top-2 bottom-2"
+              <Dock
+                items={dockItems}
+                position="top"
+                theme="dark"
+                baseItemSize={44}
+                magnification={60}
+                panelHeight={60}
+                gap={10}
+                roundness={0.5}
+                accentColor="#38BDF8"
+                badgeColor="#ff1244"
+                style={{ top: 6 }}
               />
-              {NAV_ITEMS.map((item, idx) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === "/"}
-                  ref={(el) => {
-                    topBarSlime.itemRefs.current[idx] = el;
-                  }}
-                  className={({ isActive }) =>
-                    `relative z-10 inline-flex items-center gap-2 px-4 lg:px-6 py-2.5 min-h-[44px] rounded-full text-sm lg:text-[15px] transition-colors duration-200 whitespace-nowrap ${
-                      isActive
-                        ? "text-white font-semibold underline decoration-white/65 decoration-2 underline-offset-4"
-                        : "text-white/80 hover:text-white"
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <span className="shrink-0">{item.icon(isActive)}</span>
-                      <span>{item.label}</span>
-                    </>
-                  )}
-                </NavLink>
-              ))}
             </nav>
 
             {/* Live API Status Pill: Shown on Tablet/Desktop */}
@@ -447,44 +183,27 @@ export default function Navbar({ apiHealthy }) {
         </div>
       </header>
 
-      {/* Mobile View (< 768px): Floating Liquid Glass Bottom Dock */}
-      <div className="md:hidden fixed bottom-3.5 inset-x-3.5 z-40 pointer-events-none flex justify-center pb-safe-dock">
-        <nav
-          ref={mobileBottomSlime.containerRef}
-          aria-label="Primary mobile navigation"
-          className="pointer-events-auto glass-bottom-dock relative grid grid-cols-4 items-center w-full max-w-[390px] p-1.5 rounded-full"
-        >
-          <SlimeIndicatorTrack
-            slime={mobileBottomSlime}
-            insetClass="top-1.5 bottom-1.5"
+      {/* Mobile View (< 768px): Floating Bottom Dock */}
+      <nav
+        aria-label="Primary mobile navigation"
+        className="md:hidden fixed bottom-2 inset-x-0 z-40 pointer-events-none pb-safe-dock"
+      >
+        <div className="relative w-full h-[80px] pointer-events-none">
+          <Dock
+            items={dockItems}
+            position="bottom"
+            theme="dark"
+            baseItemSize={44}
+            magnification={58}
+            panelHeight={62}
+            gap={10}
+            roundness={0.5}
+            accentColor="#38BDF8"
+            badgeColor="#ff1244"
+            style={{ bottom: 8 }}
           />
-
-          {NAV_ITEMS.map((item, idx) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === "/"}
-              ref={(el) => {
-                mobileBottomSlime.itemRefs.current[idx] = el;
-              }}
-              className={({ isActive }) =>
-                `relative z-10 flex flex-col items-center justify-center gap-0.5 py-2 px-1 min-h-[44px] rounded-full transition-colors duration-150 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] ${
-                  isActive ? "text-white font-semibold" : "text-white/90"
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {item.icon(isActive)}
-                  <span className="text-[10px] leading-tight tracking-tight">
-                    {item.mobileLabel}
-                  </span>
-                </>
-              )}
-            </NavLink>
-          ))}
-        </nav>
-      </div>
+        </div>
+      </nav>
     </>
   );
 }
