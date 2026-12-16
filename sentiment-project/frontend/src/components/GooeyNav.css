@@ -1,9 +1,9 @@
 .gooey-nav {
-  --gn-pad: 7px;
-  --gn-gap: 5px;
-  --gn-font: 14.5px;
-  --gn-x: 17px;
-  --gn-y: 11px;
+  --gn-pad: 8px;
+  --gn-gap: 6px;
+  --gn-font: 15.5px;
+  --gn-x: 20px;
+  --gn-y: 13px;
   position: relative;
   display: inline-flex;
   max-width: 100%;
@@ -13,11 +13,11 @@
 
 @media (min-width: 1024px) {
   .gooey-nav--md {
-    --gn-pad: 8px;
-    --gn-gap: 6px;
-    --gn-font: 16px;
-    --gn-x: 22px;
-    --gn-y: 12px;
+    --gn-pad: 9px;
+    --gn-gap: 8px;
+    --gn-font: 17px;
+    --gn-x: 26px;
+    --gn-y: 14px;
   }
 }
 
@@ -150,11 +150,11 @@
 
 /* Mobile compact layout so 4 nav items never wrap on narrow screens */
 .gooey-nav--mobile-compact {
-  --gn-pad: 6px;
-  --gn-gap: 4px;
-  --gn-font: 12px;
-  --gn-x: 13px;
-  --gn-y: 8px;
+  --gn-pad: 7px;
+  --gn-gap: 5px;
+  --gn-font: 12.5px;
+  --gn-x: 15px;
+  --gn-y: 10px;
 }
 
 .gooey-nav--mobile-compact .gooey-nav__list {
@@ -164,6 +164,6 @@
 .gooey-nav--mobile-compact .gooey-nav__link {
   flex-direction: column;
   gap: 3px;
-  min-height: 48px;
+  min-height: 52px;
   justify-content: center;
 }
