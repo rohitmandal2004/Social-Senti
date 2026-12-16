@@ -106,7 +106,6 @@ export default function Navbar({ apiHealthy }) {
     () =>
       NAV_ITEMS.map((item, idx) => ({
         label: item.label,
-        href: item.to,
         icon: item.icon(idx === activeIndex),
       })),
     [activeIndex]
@@ -116,7 +115,6 @@ export default function Navbar({ apiHealthy }) {
     () =>
       NAV_ITEMS.map((item, idx) => ({
         label: item.mobileLabel,
-        href: item.to,
         icon: item.icon(idx === activeIndex),
       })),
     [activeIndex]
