@@ -43,17 +43,3 @@
   opacity: var(--scroll-stack-dim, 0);
   pointer-events: none;
 }
-
-/* Full-page Metrics stack keeps inner section styling intact while preserving sticky stack transforms */
-.metrics-scroll-stack .scroll-stack__inner {
-  padding-inline: 0;
-}
-
-.metrics-scroll-stack .scroll-stack-card {
-  height: auto;
-  padding: 0;
-  border-radius: 24px;
-  background: transparent;
-  color: inherit;
-  box-shadow: none;
-}

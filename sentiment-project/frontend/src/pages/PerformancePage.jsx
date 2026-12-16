@@ -20,7 +20,6 @@ import {
 import BackendErrorBanner from "../components/BackendErrorBanner";
 import HoldButton from "../components/HoldButton";
 import InfoTooltip from "../components/InfoTooltip";
-import ScrollStack, { ScrollStackItem } from "../components/ScrollStack";
 import {
   PlatformChip,
   PlatformLogo,
@@ -283,22 +282,9 @@ export default function PerformancePage({ onApiStatusChange }) {
   ];
 
   return (
-    <ScrollStack
-      useWindowScroll={true}
-      className="metrics-scroll-stack"
-      itemDistance={48}
-      itemStackDistance={16}
-      stackPosition={92}
-      itemScale={0.025}
-      baseScale={0.9}
-      dimAmount={0.16}
-      holdDistance={100}
-      smoothScroll={false}
-      snap={false}
-    >
-      {/* 1. Floating Rounded Glassmorphic Hero */}
-      <ScrollStackItem>
-        <section className="glass-hero p-6 sm:p-8 lg:p-10">
+    <div className="space-y-6 sm:space-y-8 lg:space-y-10">
+      {/* Floating Rounded Glassmorphic Hero */}
+      <section className="glass-hero p-6 sm:p-8 lg:p-10">
         <div
           aria-hidden="true"
           className="hero-dot-grid absolute inset-0 pointer-events-none opacity-65"
@@ -340,12 +326,9 @@ export default function PerformancePage({ onApiStatusChange }) {
           </div>
         </div>
       </section>
-      </ScrollStackItem>
 
-      {/* 2. Top KPI Cards + Benchmark Note */}
-      <ScrollStackItem>
-        <div className="space-y-4">
-          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+      {/* Top KPI Cards with Accessible Tooltips */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         <div className="editorial-card card-crimson p-4 sm:p-5 border-t-[3px] border-t-[#FF1244]">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6]">
@@ -429,12 +412,9 @@ export default function PerformancePage({ onApiStatusChange }) {
           Accuracy varies by dataset and language. The sequence model is retained for multilingual and contextual analysis; TF-IDF is shown as a benchmark.
         </p>
       </div>
-        </div>
-      </ScrollStackItem>
 
-      {/* 3. Dataset Composition + Confusion Matrix Heatmap */}
-      <ScrollStackItem>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+      {/* Dataset Composition + Confusion Matrix Heatmap */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
         <section className="lg:col-span-6 editorial-card p-4 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
@@ -624,11 +604,9 @@ export default function PerformancePage({ onApiStatusChange }) {
           </div>
         </section>
       </div>
-      </ScrollStackItem>
 
-      {/* 4. LSTM vs TF-IDF Baseline */}
-      <ScrollStackItem>
-        <section className="editorial-card overflow-hidden">
+      {/* LSTM vs TF-IDF Baseline */}
+      <section className="editorial-card overflow-hidden">
         <div className="p-4 sm:p-6 border-b border-slate-700/60 space-y-1">
           <h2 className="font-bold tracking-tight text-2xl text-[#F1F5F9]">
             LSTM vs. TF-IDF + Logistic Regression Baseline
@@ -732,11 +710,9 @@ export default function PerformancePage({ onApiStatusChange }) {
           </table>
         </div>
       </section>
-      </ScrollStackItem>
 
-      {/* 5. Per-Class & Per-Platform Tables */}
-      <ScrollStackItem>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+      {/* Per-Class & Per-Platform Tables */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
         <section className="editorial-card overflow-hidden">
           <div className="p-4 sm:p-5 border-b border-slate-700/60 flex items-center justify-between">
             <h2 className="font-bold tracking-tight text-2xl text-[#F1F5F9]">
@@ -881,11 +857,9 @@ export default function PerformancePage({ onApiStatusChange }) {
           </div>
         </section>
       </div>
-      </ScrollStackItem>
 
-      {/* 6. Epoch Training Curves */}
-      <ScrollStackItem>
-        <section className="editorial-card p-4 sm:p-6 space-y-5">
+      {/* Epoch Training Curves */}
+      <section className="editorial-card p-4 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2 className="font-bold tracking-tight text-2xl text-[#F1F5F9]">
@@ -1040,12 +1014,10 @@ export default function PerformancePage({ onApiStatusChange }) {
           </div>
         </div>
       </section>
-      </ScrollStackItem>
 
-      {/* 7. Cross-Platform Leave-One-Platform-Out Transfer */}
+      {/* Cross-Platform Leave-One-Platform-Out Transfer */}
       {crossPlatform?.results?.length > 0 && (
-        <ScrollStackItem>
-          <section className="editorial-card overflow-hidden">
+        <section className="editorial-card overflow-hidden">
           <div className="p-4 sm:p-6 border-b border-slate-700/60 space-y-1">
             <h2 className="font-bold tracking-tight text-2xl text-[#F1F5F9]">
               Cross-Platform Transfer (Leave-One-Platform-Out)
@@ -1164,12 +1136,10 @@ export default function PerformancePage({ onApiStatusChange }) {
             </table>
           </div>
         </section>
-        </ScrollStackItem>
       )}
 
-      {/* 8. Misclassified Test Samples */}
-      <ScrollStackItem>
-        <section id="misclassified-section" className="editorial-card overflow-hidden">
+      {/* Misclassified Test Samples */}
+      <section id="misclassified-section" className="editorial-card overflow-hidden">
         <div className="p-4 sm:p-6 border-b border-slate-700/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -1295,7 +1265,6 @@ export default function PerformancePage({ onApiStatusChange }) {
           </table>
         </div>
       </section>
-      </ScrollStackItem>
-    </ScrollStack>
+    </div>
   );
 }
