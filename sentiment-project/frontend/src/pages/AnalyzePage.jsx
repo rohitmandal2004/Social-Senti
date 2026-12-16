@@ -362,7 +362,17 @@ export default function AnalyzePage({ onApiStatusChange }) {
     }
   }
 
-  async function runPrediction(inputText, hintOverride = undefined) {
+  function scrollToResult() {
+    const el = resultRegionRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const outOfView = rect.top < 72 || rect.top > window.innerHeight - 120;
+    if (!outOfView) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+
+  async function runPrediction(inputText, hintOverride = undefined, { scroll = false } = {}) {
     const trimmed = inputText.trim();
     if (!trimmed) {
       setValidationError("Enter at least 1 character before analyzing.");
@@ -376,6 +386,9 @@ export default function AnalyzePage({ onApiStatusChange }) {
     setLoading(true);
     setValidationError("");
     setBackendDownMsg("");
+    if (scroll) {
+      requestAnimationFrame(scrollToResult);
+    }
 
     try {
       const t0 = performance.now();
@@ -413,7 +426,7 @@ export default function AnalyzePage({ onApiStatusChange }) {
 
   function handleSubmit(e) {
     e.preventDefault();
-    runPrediction(text);
+    runPrediction(text, undefined, { scroll: true });
   }
 
   function handleSelectExample(grp, item) {
@@ -424,7 +437,7 @@ export default function AnalyzePage({ onApiStatusChange }) {
     };
     setText(item.text);
     setSelectedHint(nextHint);
-    runPrediction(item.text, nextHint);
+    runPrediction(item.text, nextHint, { scroll: true });
   }
 
   function handleKeyDown(e) {
@@ -928,7 +941,8 @@ export default function AnalyzePage({ onApiStatusChange }) {
 
         {/* Diagnostic Result Card */}
         <div
-          className={`lg:col-span-5 xl:col-span-4 editorial-card p-5 sm:p-6 min-h-[296px] flex flex-col justify-between ${
+          ref={resultRegionRef}
+          className={`scroll-mt-24 lg:col-span-5 xl:col-span-4 editorial-card p-5 sm:p-6 min-h-[296px] flex flex-col justify-between ${
             result?.label === "Positive"
               ? "border-t-2 border-t-[#22C55E]"
               : result?.label === "Negative"
