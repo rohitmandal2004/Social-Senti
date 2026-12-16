@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { fetchMetrics, predictSingleComment } from "../api";
 import ActionButton from "../components/ActionButton";
 import BackendErrorBanner from "../components/BackendErrorBanner";
+import FlipCard from "../components/FlipCard";
 import HoldButton from "../components/HoldButton";
 import {
   PlatformChip,
@@ -1342,30 +1343,107 @@ export default function AnalyzePage({ onApiStatusChange }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-            {recentHistory.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setText(item.text);
-                  setSelectedHint(item.hint);
-                  setResult(item.result);
-                  setValidationError("");
-                }}
-                className="glass-well text-left rounded-xl p-3 hover:border-[#E00000]/45 space-y-1.5"
-              >
-                <div className="flex items-center justify-between gap-1.5">
-                  <SentimentBadge label={item.result.label} />
-                  <span className="font-mono text-[11px] text-[#94A3B8]">
-                    {(item.result.confidence * 100).toFixed(0)}%
-                  </span>
-                </div>
-                <p className="text-xs text-[#F1F5F9] line-clamp-2 leading-snug">
-                  {item.text}
-                </p>
-              </button>
-            ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            {recentHistory.map((item) => {
+              const probs = item.result?.probabilities || {};
+              const posPct = Math.round((probs.positive ?? 0) * 100);
+              const neuPct = Math.round((probs.neutral ?? 0) * 100);
+              const negPct = Math.round((probs.negative ?? 0) * 100);
+
+              return (
+                <FlipCard
+                  key={item.id}
+                  width={420}
+                  height={196}
+                  radius={16}
+                  background="#121722"
+                  color="#F1F5F9"
+                  glareOpacity={0.18}
+                  tiltMax={10}
+                  hoverScale={1.02}
+                  shadowOpacity={0.35}
+                  className="w-full"
+                  ariaLabel={`Recent check: ${item.result.label} ${(
+                    item.result.confidence * 100
+                  ).toFixed(0)}%. Click or drag to flip for breakdown.`}
+                  front={
+                    <div className="h-full p-3.5 flex flex-col justify-between border border-white/10 rounded-[16px]">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <SentimentBadge label={item.result.label} />
+                          <span className="font-mono text-xs text-[#94A3B8]">
+                            {(item.result.confidence * 100).toFixed(0)}%
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#E2E8F0] line-clamp-3 leading-relaxed">
+                          {item.text}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] font-mono text-[#64748B] pt-2 border-t border-white/5">
+                        <span className="truncate">{item.hint || "General"}</span>
+                        <span className="text-[#94A3B8]">Flip ↻</span>
+                      </div>
+                    </div>
+                  }
+                  back={
+                    <div className="h-full p-3.5 flex flex-col justify-between border border-white/15 rounded-[16px] bg-[#161D2B]">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-[11px] font-mono text-[#94A3B8]">
+                          <span>PROBABILITIES</span>
+                          <span>{item.result.latency_ms ?? "—"} ms</span>
+                        </div>
+                        <div className="space-y-1.5 text-[11px] font-mono">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[#4ADE80]">POS</span>
+                            <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                              <div
+                                className="h-full bg-[#22C55E]"
+                                style={{ width: `${posPct}%` }}
+                              />
+                            </div>
+                            <span className="w-8 text-right text-[#E2E8F0]">{posPct}%</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[#FBBF24]">NEU</span>
+                            <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                              <div
+                                className="h-full bg-[#F59E0B]"
+                                style={{ width: `${neuPct}%` }}
+                              />
+                            </div>
+                            <span className="w-8 text-right text-[#E2E8F0]">{neuPct}%</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[#FB7185]">NEG</span>
+                            <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                              <div
+                                className="h-full bg-[#FF1244]"
+                                style={{ width: `${negPct}%` }}
+                              />
+                            </div>
+                            <span className="w-8 text-right text-[#E2E8F0]">{negPct}%</span>
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setText(item.text);
+                          setSelectedHint(item.hint);
+                          setResult(item.result);
+                          setValidationError("");
+                        }}
+                        className="w-full py-1.5 px-2.5 rounded-lg bg-white/10 hover:bg-[#ff1244] text-[#F1F5F9] text-xs font-medium transition-colors"
+                      >
+                        Load into analyzer
+                      </button>
+                    </div>
+                  }
+                />
+              );
+            })}
           </div>
         </section>
       )}
