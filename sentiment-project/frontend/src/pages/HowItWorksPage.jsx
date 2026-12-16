@@ -1,3 +1,4 @@
+import ScrollStack, { ScrollStackItem } from "../components/ScrollStack";
 import {
   FastApiLogo,
   HuggingFaceLogo,
@@ -160,46 +161,64 @@ export default function HowItWorksPage() {
 
       {/* Pipeline Steps */}
       <section className="space-y-4">
-        <h2 className="font-bold tracking-tight text-2xl sm:text-3xl text-[#F1F5F9]">
-          End-to-End Processing Pipeline
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {PIPELINE_STEPS.map((item) => (
-            <div
-              key={item.step}
-              className="editorial-card p-5 sm:p-6 space-y-2.5 flex flex-col justify-between"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#F59E0B]/20 border border-[#FFA97B]/80 font-mono text-xs font-semibold text-[#FBBF24] shrink-0">
-                    Step {item.step}
-                  </span>
-                  <span className="font-mono text-[11px] text-[#94A3B8] truncate">
-                    {item.code}
-                  </span>
-                </div>
-                <h3 className="font-semibold text-base text-[#F1F5F9]">
-                  {item.title}
-                </h3>
-                <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
-                  {item.detail}
-                </p>
-              </div>
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+          <h2 className="font-bold tracking-tight text-2xl sm:text-3xl text-[#F1F5F9]">
+            End-to-End Processing Pipeline
+          </h2>
+          <span className="text-xs font-mono text-[#94A3B8]">
+            Scroll inside stack to inspect all {PIPELINE_STEPS.length} stages
+          </span>
+        </div>
 
-              {item.platforms && (
-                <div className="pt-2 flex flex-wrap items-center gap-2 border-t border-slate-700/60">
-                  {item.platforms.map((p) => (
-                    <PlatformLogo
-                      key={p}
-                      platform={p}
-                      className="w-5 h-5"
-                      idSuffix={`pipe-${p}`}
-                    />
-                  ))}
+        <div className="h-[440px] sm:h-[480px] rounded-3xl border border-white/10 bg-[#0B0F17]/75 overflow-hidden">
+          <ScrollStack
+            itemDistance={64}
+            itemStackDistance={20}
+            stackPosition="10%"
+            itemScale={0.04}
+            baseScale={0.84}
+            dimAmount={0.22}
+            holdDistance={120}
+            smoothScroll={true}
+            snap={true}
+          >
+            {PIPELINE_STEPS.map((item) => (
+              <ScrollStackItem
+                key={item.step}
+                itemClassName="!h-auto min-h-[15rem] sm:min-h-[16.5rem] !p-5 sm:!p-7 !bg-[#121722] !text-[#F1F5F9] border border-white/10 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#F59E0B]/20 border border-[#FFA97B]/80 font-mono text-xs font-semibold text-[#FBBF24] shrink-0">
+                      Step {item.step}
+                    </span>
+                    <span className="font-mono text-[11px] text-[#94A3B8] truncate max-w-full">
+                      {item.code}
+                    </span>
+                  </div>
+                  <h3 className="font-semibold text-base sm:text-lg text-[#F1F5F9]">
+                    {item.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+                    {item.detail}
+                  </p>
                 </div>
-              )}
-            </div>
-          ))}
+
+                {item.platforms && (
+                  <div className="pt-2.5 flex flex-wrap items-center gap-2 border-t border-slate-700/60">
+                    {item.platforms.map((p) => (
+                      <PlatformLogo
+                        key={p}
+                        platform={p}
+                        className="w-5 h-5"
+                        idSuffix={`pipe-${p}`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </ScrollStackItem>
+            ))}
+          </ScrollStack>
         </div>
       </section>
 
