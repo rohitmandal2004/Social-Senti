@@ -753,12 +753,19 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
           className="lg:col-span-7 xl:col-span-5 editorial-card overflow-hidden"
         >
           <div className="px-4 sm:px-6 py-3 border-b border-slate-700/70 bg-[#161F2E]/90 flex flex-wrap items-center justify-between gap-2">
-            <label
-              htmlFor="comment-input"
-              className="text-xs font-mono uppercase tracking-[0.06em] text-[#E2E8F0] font-semibold"
-            >
-              Comment Input
-            </label>
+            <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
+              </div>
+              <label
+                htmlFor="comment-input"
+                className="text-xs font-mono uppercase tracking-[0.06em] text-[#E2E8F0] font-semibold"
+              >
+                Comment Input
+              </label>
+            </div>
 
             <div className="flex items-center gap-2">
               {selectedHint && (
