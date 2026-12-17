@@ -428,48 +428,6 @@ export default function AnalyzePage({ onApiStatusChange, onAddHistory }) {
     }
   }
 
-  function handleExportHistory(format) {
-    if (!recentHistory.length) return;
-    let content = "";
-    let mime = "application/json";
-    let ext = "json";
-    if (format === "csv") {
-      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const header = "text,label,confidence,positive,neutral,negative,cleaned_text";
-      const rows = recentHistory.map((h) =>
-        [
-          esc(h.text),
-          esc(h.result.label),
-          h.result.confidence,
-          h.result.probabilities?.Positive ?? "",
-          h.result.probabilities?.Neutral ?? "",
-          h.result.probabilities?.Negative ?? "",
-          esc(h.result.cleaned_text),
-        ].join(",")
-      );
-      content = [header, ...rows].join("\n");
-      mime = "text/csv;charset=utf-8";
-      ext = "csv";
-    } else {
-      content = JSON.stringify(
-        recentHistory.map((h) => ({
-          text: h.text,
-          platform_hint: h.hint?.platform || null,
-          ...h.result,
-        })),
-        null,
-        2
-      );
-    }
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `vibelens-session-${Date.now()}.${ext}`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
   const charCount = text.length;
   const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
   const overLimit = charCount > MAX_CHARS;
@@ -668,7 +626,7 @@ export default function AnalyzePage({ onApiStatusChange, onAddHistory }) {
               </div>
 
               <p className="text-xs text-[#A3B3C6]">
-                Your text is sent to the analysis service for classification. Recent checks stay only in your browser session.
+                Your text is sent to the analysis service for classification. History is saved locally in your browser.
               </p>
             </div>
           </form>
