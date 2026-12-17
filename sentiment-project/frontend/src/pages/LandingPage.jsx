@@ -61,6 +61,19 @@ export default function LandingPage() {
   const [introSettled, setIntroSettled] = useState(prefersReduced);
   const [flippingOut, setFlippingOut] = useState(false);
   const [telemetry, setTelemetry] = useState(null);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(max-width: 639px)").matches
+      : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     if (prefersReduced) return undefined;
@@ -119,29 +132,29 @@ export default function LandingPage() {
       <div className="w-full max-w-[1260px] mx-auto flex flex-col items-center">
         {/* Brand: Appears big & centered, then glides smoothly to the top */}
         <div
-          className={`transition-all duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform flex justify-center ${
+          className={`transition-all duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform flex justify-center max-w-full ${
             logoVisible ? "opacity-100" : "opacity-0"
           }`}
           style={{
             transform: !logoVisible
-              ? "translate3d(0, 23vh, 0) scale(1.62)"
+              ? `translate3d(0, 23vh, 0) scale(${isMobile ? 1.2 : 1.62})`
               : introSettled
               ? "translate3d(0, 0, 0) scale(1)"
-              : "translate3d(0, 22vh, 0) scale(1.44)",
+              : `translate3d(0, 22vh, 0) scale(${isMobile ? 1.12 : 1.44})`,
           }}
         >
-          <div className="inline-flex items-center gap-3.5 sm:gap-4">
-            <BrandLogo className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 drop-shadow-md" />
-            <div className="text-left">
-              <span className="text-3xl sm:text-4xl font-bold tracking-tight block leading-none">
+          <div className="inline-flex items-center gap-3 sm:gap-4 max-w-full">
+            <BrandLogo className="w-12 h-12 sm:w-20 sm:h-20 shrink-0 drop-shadow-md" />
+            <div className="text-left min-w-0">
+              <span className="text-2xl sm:text-4xl font-bold tracking-tight block leading-none">
                 <span className="text-[#F1F5F9]">Vibe</span>
                 <span className="text-[#4ADE80]">Lens</span>
               </span>
               <span
-                className={`text-[11px] sm:text-xs font-mono uppercase text-[#A3B3C6] block mt-1.5 transition-all duration-[900ms] ease-out ${
+                className={`text-[10px] sm:text-xs font-mono uppercase text-[#A3B3C6] block mt-1.5 transition-all duration-[900ms] ease-out ${
                   introSettled
-                    ? "tracking-[0.2em] opacity-100"
-                    : "tracking-[0.32em] opacity-90"
+                    ? "tracking-[0.14em] sm:tracking-[0.2em] opacity-100"
+                    : "tracking-[0.18em] sm:tracking-[0.32em] opacity-90"
                 }`}
               >
                 Decode · Analyze · Feel
