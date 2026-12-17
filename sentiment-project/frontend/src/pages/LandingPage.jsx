@@ -1,5 +1,5 @@
-import { memo, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { memo, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { fetchMetrics } from "../api";
 import { BrandLogo, PlatformLogo, TensorFlowLogo } from "../components/PlatformLogo";
 
@@ -50,6 +50,147 @@ const PlatformCarousel = memo(function PlatformCarousel() {
     </div>
   );
 });
+
+function SlideToStart({ onComplete, disabled }) {
+  const trackRef = useRef(null);
+  const dragRef = useRef({ active: false, pointerId: null, startX: 0, maxTravel: 1 });
+  const [offset, setOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+
+  const KNOB_SIZE = 54;
+  const PAD = 5;
+
+  function getMaxTravel() {
+    const w = trackRef.current?.clientWidth || 320;
+    return Math.max(1, w - KNOB_SIZE - PAD * 2);
+  }
+
+  function triggerUnlock(maxTravel) {
+    setUnlocked(true);
+    setOffset(maxTravel);
+    setDragging(false);
+    onComplete?.();
+  }
+
+  function onPointerDown(e) {
+    if (disabled || unlocked || e.button > 0) return;
+    const maxTravel = getMaxTravel();
+    dragRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      startX: e.clientX - offset,
+      maxTravel,
+    };
+    setDragging(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
+  }
+
+  function onPointerMove(e) {
+    const d = dragRef.current;
+    if (!d.active || d.pointerId !== e.pointerId) return;
+    const next = Math.min(d.maxTravel, Math.max(0, e.clientX - d.startX));
+    setOffset(next);
+    if (next >= d.maxTravel * 0.84) {
+      d.active = false;
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {}
+      triggerUnlock(d.maxTravel);
+    }
+  }
+
+  function onPointerUp(e) {
+    const d = dragRef.current;
+    if (!d.active || d.pointerId !== e.pointerId) return;
+    d.active = false;
+    setDragging(false);
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {}
+    if (!unlocked) setOffset(0);
+  }
+
+  const maxTravel = getMaxTravel();
+  const progress = Math.min(1, Math.max(0, offset / maxTravel));
+
+  return (
+    <div
+      ref={trackRef}
+      role="slider"
+      tabIndex={disabled ? -1 : 0}
+      aria-label="Slide to get started"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(progress * 100)}
+      onKeyDown={(e) => {
+        if (disabled || unlocked) return;
+        if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") {
+          e.preventDefault();
+          triggerUnlock(getMaxTravel());
+        }
+      }}
+      className="relative w-full max-w-[340px] sm:max-w-[380px] h-[64px] rounded-full bg-[#111722]/90 backdrop-blur-md border border-white/20 shadow-[inset_0_2px_10px_rgba(0,0,0,0.65),0_16px_32px_-14px_rgba(0,0,0,0.85)] select-none touch-none overflow-hidden focus-visible:outline-2 focus-visible:outline-[#38BDF8] focus-visible:outline-offset-2"
+    >
+      {/* Progressive cherry-red glass fill behind the knob */}
+      <div
+        aria-hidden="true"
+        className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#FF1244]/75 to-[#C80E36]/85 ${
+          dragging ? "" : "transition-all duration-300 ease-out"
+        }`}
+        style={{
+          width: `${Math.max(KNOB_SIZE + PAD * 2, offset + KNOB_SIZE + PAD * 2)}px`,
+          opacity: 0.25 + progress * 0.75,
+        }}
+      />
+
+      {/* Centered prompt text */}
+      <div
+        className="absolute inset-0 flex items-center justify-center pl-12 pr-5 pointer-events-none"
+        style={{ opacity: unlocked ? 1 : Math.max(0, 1 - progress * 1.9) }}
+      >
+        <span className="text-sm sm:text-base font-semibold tracking-tight text-[#F1F5F9]">
+          {unlocked ? "Opening VibeLens..." : "Slide to Get Started"}
+        </span>
+      </div>
+
+      {/* Draggable glass knob */}
+      <div
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        className={`absolute top-[5px] left-[5px] w-[54px] h-[54px] rounded-full flex items-center justify-center bg-gradient-to-b from-[#FF2957] to-[#C80E36] border border-white/45 shadow-[inset_0_1px_1px_rgba(255,255,255,0.55),0_4px_12px_rgba(0,0,0,0.5)] text-white ${
+          dragging ? "cursor-grabbing scale-[0.97]" : "cursor-grab transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        }`}
+        style={{
+          transform: `translate3d(${offset}px, 0, 0)`,
+        }}
+      >
+        <svg
+          className="w-5 h-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          aria-hidden="true"
+        >
+          <path
+            d="M5 12h14m-6-6 6 6-6 6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
+    </div>
+  );
+}
 
 export default function LandingPage() {
   const navigate = useNavigate();
@@ -143,18 +284,18 @@ export default function LandingPage() {
               : `translate3d(0, 22vh, 0) scale(${isMobile ? 1.12 : 1.44})`,
           }}
         >
-          <div className="inline-flex items-center gap-3 sm:gap-4 max-w-full">
-            <BrandLogo className="w-12 h-12 sm:w-20 sm:h-20 shrink-0 drop-shadow-md" />
+          <div className="inline-flex items-center gap-3.5 sm:gap-4 max-w-full">
+            <BrandLogo className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 drop-shadow-md" />
             <div className="text-left min-w-0">
-              <span className="text-2xl sm:text-4xl font-bold tracking-tight block leading-none">
+              <span className="text-[28px] sm:text-4xl font-bold tracking-tight block leading-none">
                 <span className="text-[#F1F5F9]">Vibe</span>
                 <span className="text-[#4ADE80]">Lens</span>
               </span>
               <span
                 className={`text-[10px] sm:text-xs font-mono uppercase text-[#A3B3C6] block mt-1.5 transition-all duration-[900ms] ease-out ${
                   introSettled
-                    ? "tracking-[0.14em] sm:tracking-[0.2em] opacity-100"
-                    : "tracking-[0.18em] sm:tracking-[0.32em] opacity-90"
+                    ? "tracking-[0.12em] sm:tracking-[0.2em] opacity-100"
+                    : "tracking-[0.14em] sm:tracking-[0.32em] opacity-90"
                 }`}
               >
                 Decode · Analyze · Feel
@@ -163,7 +304,7 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* Main Hero Content + Glass Pill CTA (staggered cinematic reveal) */}
+        {/* Main Hero Content + Slide-to-Start Pill */}
         <div className="w-full mt-7 sm:mt-9 space-y-8">
           <section
             className={`relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#141B27] via-[#10151F] to-[#0B0F17] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_60px_-24px_rgba(0,0,0,0.85)] p-6 sm:p-8 lg:p-10 transition-all duration-[1050ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
@@ -210,18 +351,12 @@ export default function LandingPage() {
                 <PlatformCarousel />
               </div>
 
-              {/* Refined Model Snapshot */}
+              {/* Refined Model Snapshot (without Full Metrics link) */}
               <div className="lg:col-span-5 rounded-2xl bg-[#0B0F17]/90 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] p-5 space-y-3.5">
-                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+                <div className="pb-2.5 border-b border-white/10">
                   <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#E2E8F0] font-semibold">
                     Model Snapshot
                   </span>
-                  <Link
-                    to="/performance"
-                    className="text-xs font-mono text-[#38BDF8] hover:underline py-1"
-                  >
-                    Full Metrics →
-                  </Link>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl bg-[#121824] border border-white/10 border-t-2 border-t-[#FF1244] px-3.5 py-3">
@@ -267,7 +402,7 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* Big, Noticeable Glass-Pill Get Started Button (staggered entrance, No Glow) */}
+          {/* Slide to Get Started */}
           <div
             className={`flex justify-center pt-1 transition-all duration-[950ms] delay-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
               introSettled
@@ -275,28 +410,7 @@ export default function LandingPage() {
                 : "opacity-0 translate-y-6 pointer-events-none"
             }`}
           >
-            <button
-              type="button"
-              onClick={handleGetStarted}
-              disabled={flippingOut}
-              className="group relative inline-flex items-center justify-center gap-3 px-10 sm:px-14 py-4 min-h-[58px] rounded-full bg-gradient-to-b from-[#FF1E4E]/90 via-[#E6103E]/88 to-[#B80B30]/92 backdrop-blur-md border border-white/35 text-white text-base sm:text-lg font-semibold tracking-tight shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),inset_0_-2px_6px_rgba(0,0,0,0.28),0_14px_28px_-12px_rgba(0,0,0,0.8)] hover:from-[#FF2E5B]/95 hover:to-[#C80E36]/95 hover:border-white/50 active:scale-[0.98] transition-all duration-200 cursor-pointer"
-            >
-              <span>{flippingOut ? "Opening..." : "Get Started"}</span>
-              <svg
-                className="w-5 h-5 transition-transform duration-200 group-hover:translate-x-1"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                aria-hidden="true"
-              >
-                <path
-                  d="M5 12h14m-6-6 6 6-6 6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
+            <SlideToStart onComplete={handleGetStarted} disabled={flippingOut} />
           </div>
         </div>
       </div>
