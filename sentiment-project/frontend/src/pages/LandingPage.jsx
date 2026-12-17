@@ -254,7 +254,7 @@ export default function LandingPage() {
 
   return (
     <div
-      className={`relative min-h-[100dvh] flex flex-col items-center justify-center px-3.5 sm:px-6 lg:px-8 py-4 sm:py-10 overflow-x-hidden ${
+      className={`relative min-h-[100dvh] flex flex-col items-center justify-center sm:justify-between px-3.5 sm:px-6 lg:px-10 py-4 sm:py-8 lg:py-10 overflow-x-hidden ${
         flippingOut ? "page-flip-exit" : ""
       }`}
     >
@@ -270,7 +270,7 @@ export default function LandingPage() {
         }}
       />
 
-      <div className="w-full max-w-[1260px] mx-auto flex flex-col items-center">
+      <div className="w-full max-w-[1460px] mx-auto flex-1 flex flex-col items-center justify-center sm:justify-between gap-3.5 sm:gap-6">
         {/* Brand: Appears big & centered, then glides smoothly to the top */}
         <div
           className={`transition-all duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform flex justify-center max-w-full ${
@@ -278,24 +278,24 @@ export default function LandingPage() {
           }`}
           style={{
             transform: !logoVisible
-              ? `translate3d(0, 23vh, 0) scale(${isMobile ? 1.2 : 1.62})`
+              ? `translate3d(0, 23vh, 0) scale(${isMobile ? 1.18 : 1.56})`
               : introSettled
               ? "translate3d(0, 0, 0) scale(1)"
-              : `translate3d(0, 22vh, 0) scale(${isMobile ? 1.12 : 1.44})`,
+              : `translate3d(0, 22vh, 0) scale(${isMobile ? 1.1 : 1.38})`,
           }}
         >
-          <div className="inline-flex items-center gap-3 sm:gap-4 max-w-full">
-            <BrandLogo className="w-14 h-14 sm:w-20 sm:h-20 shrink-0 drop-shadow-md" />
+          <div className="inline-flex items-center gap-3.5 sm:gap-5 max-w-full">
+            <BrandLogo className="w-[62px] h-[62px] sm:w-20 sm:h-20 lg:w-24 lg:h-24 shrink-0 drop-shadow-md" />
             <div className="text-left min-w-0">
-              <span className="text-[26px] sm:text-4xl font-bold tracking-tight block leading-none">
+              <span className="text-[29px] sm:text-4xl lg:text-5xl font-bold tracking-tight block leading-none">
                 <span className="text-[#F1F5F9]">Vibe</span>
                 <span className="text-[#4ADE80]">Lens</span>
               </span>
               <span
-                className={`text-[10px] sm:text-xs font-mono uppercase text-[#A3B3C6] block mt-1 sm:mt-1.5 transition-all duration-[900ms] ease-out ${
+                className={`text-[10px] sm:text-xs lg:text-sm font-mono uppercase text-[#A3B3C6] block mt-1 sm:mt-2 transition-all duration-[900ms] ease-out ${
                   introSettled
                     ? "tracking-[0.12em] sm:tracking-[0.2em] opacity-100"
-                    : "tracking-[0.14em] sm:tracking-[0.32em] opacity-90"
+                    : "tracking-[0.14em] sm:tracking-[0.3em] opacity-90"
                 }`}
               >
                 Decode · Analyze · Feel
@@ -304,34 +304,34 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* Main Hero Content + Slide-to-Start Pill */}
-        <div className="w-full mt-3.5 sm:mt-9 space-y-4 sm:space-y-8">
-          <section
-            className={`relative overflow-hidden rounded-[20px] sm:rounded-[24px] bg-gradient-to-br from-[#141B27] via-[#10151F] to-[#0B0F17] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_60px_-24px_rgba(0,0,0,0.85)] p-4 sm:p-8 lg:p-10 transition-all duration-[1050ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-              introSettled
-                ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
-                : "opacity-0 translate-y-8 scale-[0.985] pointer-events-none"
-            }`}
-          >
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-7 lg:gap-10 items-center">
-              <div className="lg:col-span-7 space-y-2.5 sm:space-y-4 min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-0.5 sm:py-1 rounded-full bg-white/[0.06] border border-white/15 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.08em] text-[#E2E8F0]">
+        {/* Main Hero Content */}
+        <section
+          className={`w-full relative overflow-hidden rounded-[20px] sm:rounded-[28px] bg-gradient-to-br from-[#141B27] via-[#10151F] to-[#0B0F17] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_60px_-24px_rgba(0,0,0,0.85)] p-4 sm:p-8 lg:p-11 transition-all duration-[1050ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            introSettled
+              ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
+              : "opacity-0 translate-y-8 scale-[0.985] pointer-events-none"
+          }`}
+        >
+          <div className="relative z-10 space-y-6 lg:space-y-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8 lg:gap-12 items-center">
+              <div className="lg:col-span-7 space-y-2.5 sm:space-y-5 min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-0.5 sm:py-1 rounded-full bg-white/[0.06] border border-white/15 text-[10px] sm:text-xs font-mono uppercase tracking-[0.08em] text-[#E2E8F0]">
                     <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#22C55E]" />
                     Sentiment Analysis
                   </span>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-white/[0.06] border border-white/15 text-[10px] sm:text-[11px] font-mono text-[#E2E8F0]">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-0.5 sm:py-1 rounded-full bg-white/[0.06] border border-white/15 text-[10px] sm:text-xs font-mono text-[#E2E8F0]">
                     <TensorFlowLogo className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
                     Bi-LSTM · TF-IDF · NLTK
                   </span>
                 </div>
 
-                <h1 className="text-[24px] sm:text-5xl lg:text-[52px] font-bold tracking-tight leading-[1.08] text-[#F8FAFC]">
+                <h1 className="text-[24px] sm:text-5xl lg:text-[58px] font-bold tracking-tight leading-[1.06] text-[#F8FAFC]">
                   Cross-Platform{" "}
                   <span className="text-[#CBD5E1]">Comment Sentiment</span>
                 </h1>
 
-                <p className="text-xs sm:text-base lg:text-[17px] text-[#CBD5E1] max-w-2xl leading-relaxed">
+                <p className="text-xs sm:text-base lg:text-lg text-[#CBD5E1] max-w-2xl leading-relaxed">
                   Analyze social comments across English, Hinglish, and Hindi into{" "}
                   <span className="inline-block px-2 py-0.5 rounded-full bg-[#22C55E]/20 border border-[#22C55E]/35 text-[#4ADE80] font-semibold text-[11px] sm:text-sm">
                     Positive
@@ -352,66 +352,94 @@ export default function LandingPage() {
               </div>
 
               {/* Refined Model Snapshot (without Full Metrics link) */}
-              <div className="lg:col-span-5 rounded-xl sm:rounded-2xl bg-[#0B0F17]/90 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] p-3 sm:p-5 space-y-2.5 sm:space-y-3.5">
+              <div className="lg:col-span-5 rounded-xl sm:rounded-2xl bg-[#0B0F17]/90 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] p-3 sm:p-5 lg:p-6 space-y-2.5 sm:space-y-4">
                 <div className="pb-1.5 sm:pb-2.5 border-b border-white/10">
-                  <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.08em] text-[#E2E8F0] font-semibold">
+                  <span className="text-[10px] sm:text-xs font-mono uppercase tracking-[0.08em] text-[#E2E8F0] font-semibold">
                     Model Snapshot
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                  <div className="rounded-lg sm:rounded-xl bg-[#121824] border border-white/10 border-t-2 border-t-[#FF1244] px-3 py-2 sm:px-3.5 sm:py-3">
-                    <span className="block text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-[#94A3B8]">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3.5">
+                  <div className="rounded-lg sm:rounded-xl bg-[#121824] border border-white/10 border-t-2 border-t-[#FF1244] px-3 py-2 sm:px-4 sm:py-3.5">
+                    <span className="block text-[9px] sm:text-[11px] font-mono uppercase tracking-wider text-[#94A3B8]">
                       Bi-LSTM Acc
                     </span>
-                    <span className="font-mono text-base sm:text-xl font-bold text-white mt-0.5 block">
+                    <span className="font-mono text-base sm:text-xl lg:text-2xl font-bold text-white mt-0.5 block">
                       {telemetry
                         ? `${(telemetry.accuracy * 100).toFixed(1)}%`
                         : "62.7%"}
                     </span>
                   </div>
-                  <div className="rounded-lg sm:rounded-xl bg-[#121824] border border-white/10 border-t-2 border-t-[#38BDF8] px-3 py-2 sm:px-3.5 sm:py-3">
-                    <span className="block text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-[#94A3B8]">
+                  <div className="rounded-lg sm:rounded-xl bg-[#121824] border border-white/10 border-t-2 border-t-[#38BDF8] px-3 py-2 sm:px-4 sm:py-3.5">
+                    <span className="block text-[9px] sm:text-[11px] font-mono uppercase tracking-wider text-[#94A3B8]">
                       TF-IDF Base
                     </span>
-                    <span className="font-mono text-base sm:text-xl font-bold text-white mt-0.5 block">
+                    <span className="font-mono text-base sm:text-xl lg:text-2xl font-bold text-white mt-0.5 block">
                       {telemetry?.baseline
                         ? `${(telemetry.baseline.accuracy * 100).toFixed(1)}%`
                         : "63.5%"}
                     </span>
                   </div>
-                  <div className="rounded-lg sm:rounded-xl bg-[#121824] border border-white/10 border-t-2 border-t-[#22C55E] px-3 py-2 sm:px-3.5 sm:py-3">
-                    <span className="block text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-[#94A3B8]">
+                  <div className="rounded-lg sm:rounded-xl bg-[#121824] border border-white/10 border-t-2 border-t-[#22C55E] px-3 py-2 sm:px-4 sm:py-3.5">
+                    <span className="block text-[9px] sm:text-[11px] font-mono uppercase tracking-wider text-[#94A3B8]">
                       Corpus
                     </span>
-                    <span className="font-mono text-sm sm:text-lg font-bold text-white mt-0.5 block">
+                    <span className="font-mono text-sm sm:text-lg lg:text-xl font-bold text-white mt-0.5 block">
                       {telemetry?.rows_after_cleaning
                         ? telemetry.rows_after_cleaning.toLocaleString()
                         : "44,890"}
                     </span>
                   </div>
-                  <div className="rounded-lg sm:rounded-xl bg-[#121824] border border-white/10 border-t-2 border-t-[#F59E0B] px-3 py-2 sm:px-3.5 sm:py-3">
-                    <span className="block text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-[#94A3B8]">
+                  <div className="rounded-lg sm:rounded-xl bg-[#121824] border border-white/10 border-t-2 border-t-[#F59E0B] px-3 py-2 sm:px-4 sm:py-3.5">
+                    <span className="block text-[9px] sm:text-[11px] font-mono uppercase tracking-wider text-[#94A3B8]">
                       Seq / Vocab
                     </span>
-                    <span className="font-mono text-sm sm:text-lg font-bold text-white mt-0.5 block">
+                    <span className="font-mono text-sm sm:text-lg lg:text-xl font-bold text-white mt-0.5 block">
                       {telemetry ? `${telemetry.maxlen} / 25k` : "27 / 25k"}
                     </span>
                   </div>
                 </div>
               </div>
             </div>
-          </section>
 
-          {/* Slide to Get Started */}
-          <div
-            className={`flex justify-center pt-0.5 sm:pt-1 transition-all duration-[950ms] delay-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-              introSettled
-                ? "opacity-100 translate-y-0 pointer-events-auto"
-                : "opacity-0 translate-y-6 pointer-events-none"
-            }`}
-          >
-            <SlideToStart onComplete={handleGetStarted} disabled={flippingOut} isMobile={isMobile} />
+            {/* Desktop Capability Strip to fill desktop space cleanly (hidden on mobile to preserve 100dvh fit) */}
+            <div className="hidden sm:grid sm:grid-cols-3 gap-4 pt-6 border-t border-white/10">
+              <div className="rounded-xl bg-[#0B0F17]/75 border border-white/10 px-4 py-3.5">
+                <p className="text-xs font-mono uppercase tracking-wider text-[#4ADE80] font-semibold">
+                  01 · Single Check
+                </p>
+                <p className="text-sm text-[#CBD5E1] mt-1">
+                  Class probabilities, baseline agreement, and cleaned NLTK token breakdown.
+                </p>
+              </div>
+              <div className="rounded-xl bg-[#0B0F17]/75 border border-white/10 px-4 py-3.5">
+                <p className="text-xs font-mono uppercase tracking-wider text-[#38BDF8] font-semibold">
+                  02 · Batch CSV Scoring
+                </p>
+                <p className="text-sm text-[#CBD5E1] mt-1">
+                  Validate up to 500 rows with column checks and export results directly.
+                </p>
+              </div>
+              <div className="rounded-xl bg-[#0B0F17]/75 border border-white/10 px-4 py-3.5">
+                <p className="text-xs font-mono uppercase tracking-wider text-[#FBBF24] font-semibold">
+                  03 · Zero Skew Pipeline
+                </p>
+                <p className="text-sm text-[#CBD5E1] mt-1">
+                  Production inference imports the exact preprocessing used during training.
+                </p>
+              </div>
+            </div>
           </div>
+        </section>
+
+        {/* Slide to Get Started */}
+        <div
+          className={`w-full flex justify-center transition-all duration-[950ms] delay-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            introSettled
+              ? "opacity-100 translate-y-0 pointer-events-auto"
+              : "opacity-0 translate-y-6 pointer-events-none"
+          }`}
+        >
+          <SlideToStart onComplete={handleGetStarted} disabled={flippingOut} isMobile={isMobile} />
         </div>
       </div>
     </div>
