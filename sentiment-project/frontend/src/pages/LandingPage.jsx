@@ -270,10 +270,10 @@ export default function LandingPage() {
         }}
       />
 
-      <div className="w-full max-w-[1460px] mx-auto flex-1 min-h-0 flex flex-col items-center justify-between gap-2.5 sm:gap-6">
+      <div className="w-full max-w-[1460px] mx-auto flex-1 min-h-0 flex flex-col items-center justify-evenly sm:justify-between gap-2 sm:gap-6">
         {/* Brand: Appears big & centered, then glides smoothly to the top */}
         <div
-          className={`shrink-0 transition-all duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform flex justify-center max-w-full ${
+          className={`shrink-0 transition-all duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform flex flex-col items-center gap-2 max-w-full ${
             logoVisible ? "opacity-100" : "opacity-0"
           }`}
           style={{
@@ -304,9 +304,23 @@ export default function LandingPage() {
           </div>
         </div>
 
+        {/* Compact Language & Architecture Bar on Mobile */}
+        <div
+          className={`sm:hidden flex items-center justify-center gap-2 text-[10px] font-mono text-[#94A3B8] transition-all duration-700 ${
+            introSettled ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          <span className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[#E2E8F0]">
+            English · Hinglish · Hindi
+          </span>
+          <span className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[#4ADE80]">
+            3-Class Softmax
+          </span>
+        </div>
+
         {/* Main Hero Content */}
         <section
-          className={`w-full my-auto relative overflow-hidden rounded-[20px] sm:rounded-[28px] bg-gradient-to-br from-[#141B27] via-[#10151F] to-[#0B0F17] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_60px_-24px_rgba(0,0,0,0.85)] p-3.5 sm:p-8 lg:p-11 transition-all duration-[1050ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`w-full relative overflow-hidden rounded-[20px] sm:rounded-[28px] bg-gradient-to-br from-[#141B27] via-[#10151F] to-[#0B0F17] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_60px_-24px_rgba(0,0,0,0.85)] p-3.5 sm:p-8 lg:p-11 transition-all duration-[1050ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             introSettled
               ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
               : "opacity-0 translate-y-8 scale-[0.985] pointer-events-none"
@@ -401,30 +415,39 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Desktop Capability Strip to fill desktop space cleanly (hidden on mobile to preserve 100dvh fit) */}
-            <div className="hidden sm:grid sm:grid-cols-3 gap-4 pt-6 border-t border-white/10">
-              <div className="rounded-xl bg-[#0B0F17]/75 border border-white/10 px-4 py-3.5">
-                <p className="text-xs font-mono uppercase tracking-wider text-[#4ADE80] font-semibold">
-                  01 · Single Check
+            {/* Core Capabilities Strip (compact on mobile, detailed on desktop) */}
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-4 pt-3 sm:pt-6 border-t border-white/10">
+              <div className="rounded-lg sm:rounded-xl bg-[#0B0F17]/75 border border-white/10 px-2.5 py-2 sm:px-4 sm:py-3.5">
+                <p className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-[#4ADE80] font-semibold truncate">
+                  01 · Analyze
                 </p>
-                <p className="text-sm text-[#CBD5E1] mt-1">
-                  Class probabilities, baseline agreement, and cleaned NLTK token breakdown.
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#0B0F17]/75 border border-white/10 px-4 py-3.5">
-                <p className="text-xs font-mono uppercase tracking-wider text-[#38BDF8] font-semibold">
-                  02 · Batch CSV Scoring
-                </p>
-                <p className="text-sm text-[#CBD5E1] mt-1">
-                  Validate up to 500 rows with column checks and export results directly.
+                <p className="text-[10px] sm:text-sm text-[#CBD5E1] mt-0.5 sm:mt-1 leading-snug">
+                  <span className="sm:hidden">Live confidence &amp; tokens</span>
+                  <span className="hidden sm:inline">
+                    Class probabilities, baseline agreement, and cleaned NLTK token breakdown.
+                  </span>
                 </p>
               </div>
-              <div className="rounded-xl bg-[#0B0F17]/75 border border-white/10 px-4 py-3.5">
-                <p className="text-xs font-mono uppercase tracking-wider text-[#FBBF24] font-semibold">
-                  03 · Zero Skew Pipeline
+              <div className="rounded-lg sm:rounded-xl bg-[#0B0F17]/75 border border-white/10 px-2.5 py-2 sm:px-4 sm:py-3.5">
+                <p className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-[#38BDF8] font-semibold truncate">
+                  02 · Batch CSV
                 </p>
-                <p className="text-sm text-[#CBD5E1] mt-1">
-                  Production inference imports the exact preprocessing used during training.
+                <p className="text-[10px] sm:text-sm text-[#CBD5E1] mt-0.5 sm:mt-1 leading-snug">
+                  <span className="sm:hidden">Score up to 500 rows</span>
+                  <span className="hidden sm:inline">
+                    Validate up to 500 rows with column checks and export results directly.
+                  </span>
+                </p>
+              </div>
+              <div className="rounded-lg sm:rounded-xl bg-[#0B0F17]/75 border border-white/10 px-2.5 py-2 sm:px-4 sm:py-3.5">
+                <p className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-[#FBBF24] font-semibold truncate">
+                  03 · Zero Skew
+                </p>
+                <p className="text-[10px] sm:text-sm text-[#CBD5E1] mt-0.5 sm:mt-1 leading-snug">
+                  <span className="sm:hidden">Shared NLTK clean()</span>
+                  <span className="hidden sm:inline">
+                    Production inference imports the exact preprocessing used during training.
+                  </span>
                 </p>
               </div>
             </div>
