@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { fetchMetrics, predictSingleComment } from "../api";
 import ActionButton from "../components/ActionButton";
 import BackendErrorBanner from "../components/BackendErrorBanner";
@@ -267,8 +267,7 @@ function buildResultExplanation(result, cleanedTokens) {
   return parts.join(" ");
 }
 
-export default function AnalyzePage({ onApiStatusChange, onAddHistory }) {
-  const location = useLocation();
+export default function AnalyzePage({ onApiStatusChange }) {
   const [text, setText] = useState("");
   const [selectedHint, setSelectedHint] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -285,18 +284,6 @@ export default function AnalyzePage({ onApiStatusChange, onAddHistory }) {
   );
   const lastAnalyzedRef = useRef("");
   const resultRegionRef = useRef(null);
-
-  useEffect(() => {
-    const item = location.state?.preloadHistoryItem;
-    if (!item) return;
-    setText(item.text || "");
-    setSelectedHint(item.hint ?? null);
-    setResult(item.result ?? null);
-    setLatencyMs(item.latencyMs ?? null);
-    setValidationError("");
-    requestAnimationFrame(scrollToResult);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.state]);
 
   useEffect(() => {
     let cancelled = false;
@@ -366,16 +353,6 @@ export default function AnalyzePage({ onApiStatusChange, onAddHistory }) {
       setLatencyMs(elapsed);
       lastAnalyzedRef.current = trimmed;
       setResult(data);
-      const activeHint =
-        hintOverride !== undefined ? hintOverride : selectedHint;
-      onAddHistory?.({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        text: inputText,
-        hint: activeHint,
-        result: data,
-        latencyMs: elapsed,
-        createdAt: Date.now(),
-      });
       onApiStatusChange?.(true);
     } catch (err) {
       if (err.isBackendDown) {
@@ -626,7 +603,7 @@ export default function AnalyzePage({ onApiStatusChange, onAddHistory }) {
               </div>
 
               <p className="text-xs text-[#A3B3C6]">
-                Your text is sent to the analysis service for classification. History is saved locally in your browser.
+                Your text is sent to the analysis service for classification.
               </p>
             </div>
           </form>
