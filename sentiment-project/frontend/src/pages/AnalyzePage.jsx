@@ -514,13 +514,18 @@ export default function AnalyzePage({ onApiStatusChange }) {
     <div className="space-y-6 sm:space-y-8 lg:space-y-10">
       {/* Hero with Immediate Quick-Analyze Input */}
       <section className="glass-hero p-5 sm:p-7 lg:p-8">
+        <div
+          aria-hidden="true"
+          className="hero-dot-grid absolute inset-0 pointer-events-none opacity-55"
+        />
+
         <div className="relative z-10 space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
             <div className="lg:col-span-7 space-y-3 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="glass-pill inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono uppercase tracking-[0.08em] text-[#E2E8F0]">
                   <span className="w-2 h-2 rounded-full bg-[#22C55E]" />
-                  Sentiment Analysis
+                  Real-Time Sentiment Inference
                 </span>
                 <span className="glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono text-[#E2E8F0]">
                   <TensorFlowLogo className="w-[18px] h-[18px]" />
@@ -583,11 +588,11 @@ export default function AnalyzePage({ onApiStatusChange }) {
               </div>
             </div>
 
-            {/* Compact Model Snapshot */}
+            {/* Compact Telemetry Summary */}
             <div className="lg:col-span-5 glass-well rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
                 <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#E2E8F0] font-semibold">
-                  Model Snapshot
+                  Model Telemetry
                 </span>
                 <Link
                   to="/performance"
@@ -808,13 +813,21 @@ export default function AnalyzePage({ onApiStatusChange }) {
           onSubmit={handleSubmit}
           className="lg:col-span-7 xl:col-span-5 editorial-card overflow-hidden"
         >
+          {/* IDE-style Editor Top Chrome */}
           <div className="px-4 sm:px-6 py-3 border-b border-slate-700/70 bg-[#161F2E]/90 flex flex-wrap items-center justify-between gap-2">
-            <label
-              htmlFor="comment-input"
-              className="text-xs font-mono uppercase tracking-[0.06em] text-[#E2E8F0] font-semibold"
-            >
-              Comment Input
-            </label>
+            <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#E00000]/75" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FFA97B]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#9FED72]" />
+              </div>
+              <label
+                htmlFor="comment-input"
+                className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#CBD5E1] font-semibold"
+              >
+                comment_input.txt
+              </label>
+            </div>
 
             <div className="flex items-center gap-2">
               {selectedHint && (
@@ -962,7 +975,7 @@ export default function AnalyzePage({ onApiStatusChange }) {
               </div>
               <div className="space-y-1">
                 <p className="text-xs font-mono uppercase tracking-[0.08em] text-[#F1F5F9] font-semibold">
-                  Ready to Analyze
+                  Diagnostic Inference Ready
                 </p>
                 <p className="text-xs text-[#94A3B8] max-w-xs mx-auto leading-relaxed">
                   Submit a comment or tap a platform sample below to inspect
