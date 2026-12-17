@@ -350,8 +350,21 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
     EXAMPLE_GROUPS[0].platform
   );
   const [activeSwapIndex, setActiveSwapIndex] = useState(0);
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(max-width: 639px)").matches
+      : false
+  );
   const lastAnalyzedRef = useRef("");
   const resultRegionRef = useRef(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsMobileViewport(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   const flatExamples = EXAMPLE_GROUPS.flatMap((grp) =>
     grp.items.map((item) => ({ grp, item }))
@@ -1255,16 +1268,17 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
             })}
           </div>
 
-          <div className="h-[380px] sm:h-[430px] relative">
+          <div className="h-[340px] sm:h-[430px] relative">
             <CardSwap
-              key={deckAnchorPlatform}
-              width={560}
-              height={285}
-              cardDistance={48}
-              verticalDistance={48}
-              depth={80}
-              skewAmount={4}
-              visibleCards={4}
+              key={`${deckAnchorPlatform}-${isMobileViewport ? "sm" : "lg"}`}
+              width={isMobileViewport ? 310 : 560}
+              height={isMobileViewport ? 235 : 285}
+              cardDistance={isMobileViewport ? 14 : 48}
+              verticalDistance={isMobileViewport ? 18 : 48}
+              depth={isMobileViewport ? 45 : 80}
+              skewAmount={isMobileViewport ? 2 : 4}
+              visibleCards={isMobileViewport ? 3 : 4}
+              hoverSpread={isMobileViewport ? 0.04 : 0.12}
               delay={4500}
               autoplay={true}
               pauseOnHover={true}
