@@ -323,7 +323,6 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
   const [activeSwapIndex, setActiveSwapIndex] = useState(0);
   const lastAnalyzedRef = useRef("");
   const resultRegionRef = useRef(null);
-  const cardSwapRef = useRef(null);
 
   const allExamples = EXAMPLE_GROUPS.flatMap((grp) =>
     grp.items.map((item) => ({ grp, item }))
@@ -1240,140 +1239,73 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
               })}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-              <div className="lg:col-span-5 space-y-3">
-                {EXAMPLE_GROUPS.filter(
-                  (g) => g.platform === activeExamplePlatform
-                ).map((grp) => (
-                  <div
-                    key={`panel-${grp.platform}`}
-                    role="tabpanel"
-                    className="space-y-3"
-                  >
-                    {grp.items.map((item) => (
-                      <button
-                        key={item.label}
-                        type="button"
-                        onClick={() => handleSelectExample(grp, item)}
-                        className="w-full text-left rounded-xl bg-[#0F141D] border border-white/10 hover:border-white/25 hover:bg-[#151C28] transition-colors p-4 space-y-1.5 min-h-[44px]"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-[#F1F5F9]">
-                            {item.label}
+            <div className="h-[330px] sm:h-[370px] relative">
+              <CardSwap
+                width={480}
+                height={235}
+                cardDistance={44}
+                verticalDistance={46}
+                depth={75}
+                skewAmount={4}
+                visibleCards={4}
+                delay={4500}
+                autoplay={true}
+                pauseOnHover={true}
+                draggable={true}
+                theme="dark"
+                onChange={(idx) => {
+                  setActiveSwapIndex(idx);
+                  const entry = allExamples[idx];
+                  if (entry) setActiveExamplePlatform(entry.grp.platform);
+                }}
+                onCardClick={(idx) => {
+                  if (idx === activeSwapIndex) {
+                    const entry = allExamples[idx];
+                    if (entry) handleSelectExample(entry.grp, entry.item);
+                  }
+                }}
+              >
+                {allExamples.map(({ grp, item }) => (
+                  <Card key={`${grp.platform}-${item.label}`}>
+                    <div className="h-full p-5 sm:p-6 flex flex-col justify-between gap-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold text-[#F1F5F9]">
+                          <PlatformLogo
+                            platform={grp.platform}
+                            className="w-5 h-5 shrink-0"
+                            idSuffix={`swap-${grp.platform}-${item.label}`}
+                          />
+                          <span>{grp.platform}</span>
+                        </span>
+                        {item.warningTag && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/40">
+                            {item.warningTag}
                           </span>
-                          {item.warningTag && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/40">
-                              {item.warningTag}
-                            </span>
-                          )}
-                          {item.highlightTag && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#22C55E]/15 text-[#4ADE80] border border-[#22C55E]/40">
-                              {item.highlightTag}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+                        )}
+                        {item.highlightTag && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#22C55E]/15 text-[#4ADE80] border border-[#22C55E]/40">
+                            {item.highlightTag}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <p className="text-sm sm:text-base font-semibold text-white">
+                          {item.label}
+                        </p>
+                        <p className="text-xs sm:text-sm text-[#CBD5E1] line-clamp-3 leading-relaxed">
                           &ldquo;{item.text}&rdquo;
                         </p>
-                      </button>
-                    ))}
-                  </div>
-                ))}
-
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="text-[11px] font-mono text-[#94A3B8]">
-                    Card {activeSwapIndex + 1} / {allExamples.length} · Drag or click deck
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => cardSwapRef.current?.prev()}
-                      aria-label="Previous example card"
-                      className="px-3 min-h-[36px] rounded-full bg-[#151B26] border border-white/15 text-xs font-mono text-[#E2E8F0] hover:text-white hover:border-white/30 transition-colors"
-                    >
-                      ← Prev
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => cardSwapRef.current?.next()}
-                      aria-label="Next example card"
-                      className="px-3 min-h-[36px] rounded-full bg-[#151B26] border border-white/15 text-xs font-mono text-[#E2E8F0] hover:text-white hover:border-white/30 transition-colors"
-                    >
-                      Next →
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="lg:col-span-7 h-[320px] sm:h-[360px] relative">
-                <CardSwap
-                  ref={cardSwapRef}
-                  width={440}
-                  height={230}
-                  cardDistance={40}
-                  verticalDistance={44}
-                  depth={75}
-                  skewAmount={4}
-                  visibleCards={4}
-                  delay={4500}
-                  autoplay={true}
-                  pauseOnHover={true}
-                  draggable={true}
-                  theme="dark"
-                  onChange={(idx) => {
-                    setActiveSwapIndex(idx);
-                    const entry = allExamples[idx];
-                    if (entry) setActiveExamplePlatform(entry.grp.platform);
-                  }}
-                  onCardClick={(idx) => {
-                    if (idx === activeSwapIndex) {
-                      const entry = allExamples[idx];
-                      if (entry) handleSelectExample(entry.grp, entry.item);
-                    }
-                  }}
-                >
-                  {allExamples.map(({ grp, item }) => (
-                    <Card key={`${grp.platform}-${item.label}`}>
-                      <div className="h-full p-5 sm:p-6 flex flex-col justify-between gap-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold text-[#F1F5F9]">
-                            <PlatformLogo
-                              platform={grp.platform}
-                              className="w-5 h-5 shrink-0"
-                              idSuffix={`swap-${grp.platform}-${item.label}`}
-                            />
-                            <span>{grp.platform}</span>
-                          </span>
-                          {item.warningTag && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/40">
-                              {item.warningTag}
-                            </span>
-                          )}
-                          {item.highlightTag && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#22C55E]/15 text-[#4ADE80] border border-[#22C55E]/40">
-                              {item.highlightTag}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <p className="text-sm sm:text-base font-semibold text-white">
-                            {item.label}
-                          </p>
-                          <p className="text-xs sm:text-sm text-[#CBD5E1] line-clamp-3 leading-relaxed">
-                            &ldquo;{item.text}&rdquo;
-                          </p>
-                        </div>
-
-                        <div className="flex items-center justify-between text-[11px] font-mono text-[#94A3B8] pt-2 border-t border-white/10">
-                          <span>{grp.group}</span>
-                          <span className="text-[#FF4D73]">Click front card to analyze →</span>
-                        </div>
                       </div>
-                    </Card>
-                  ))}
-                </CardSwap>
-              </div>
+
+                      <div className="flex items-center justify-between text-[11px] font-mono text-[#94A3B8] pt-2 border-t border-white/10">
+                        <span>{grp.group}</span>
+                        <span className="text-[#FF4D73]">Click front card to analyze →</span>
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </CardSwap>
             </div>
           </div>
         )}
