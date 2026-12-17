@@ -130,19 +130,19 @@ export default function Navbar({ apiHealthy }) {
       {/* Top Header: Centered bigger VibeLens logo on Mobile; GooeyNav capsule on Tablet/Desktop (md+) */}
       <header className="pt-4 pb-1 md:pt-3 md:pb-5 md:sticky md:top-0 z-30 px-4 sm:px-6 lg:px-8 xl:px-10 md:bg-gradient-to-b md:from-[#090C10] md:via-[#090C10]/95 md:to-transparent">
         <div className="max-w-[1560px] mx-auto transition-colors">
-          <div className="relative md:h-[72px] flex items-center justify-center md:justify-between gap-3">
+          <div className="relative md:h-[76px] lg:h-[84px] flex items-center justify-center md:justify-between gap-3">
             {/* Brand: Centered on Mobile (< 768px), Left-aligned on Tablet/Desktop */}
             <NavLink
               to="/"
-              className="flex items-center gap-3 md:gap-2.5 text-[#F1F5F9] min-w-0 py-1 md:py-0 rounded-xl focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
+              className="flex items-center gap-3 text-[#F1F5F9] min-w-0 py-1 md:py-0 rounded-xl focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
             >
-              <BrandLogo className="w-16 h-16 md:w-14 md:h-14 shrink-0 drop-shadow-sm" />
+              <BrandLogo className="w-16 h-16 md:w-16 md:h-16 lg:w-[72px] lg:h-[72px] shrink-0 drop-shadow-sm" />
               <div className="truncate text-left">
-                <span className="text-[30px] md:text-xl font-bold tracking-tight block leading-none truncate">
+                <span className="text-[30px] md:text-2xl lg:text-[28px] font-bold tracking-tight block leading-none truncate">
                   <span className="text-[#F1F5F9]">Vibe</span>
                   <span className="text-[#4ADE80]">Lens</span>
                 </span>
-                <span className="text-xs md:text-[10px] font-mono uppercase tracking-[0.16em] text-[#A3B3C6] block mt-1 md:mt-0.5 truncate">
+                <span className="text-xs md:text-[11px] lg:text-xs font-mono uppercase tracking-[0.16em] text-[#A3B3C6] block mt-1 truncate">
                   Decode · Analyze · Feel
                 </span>
               </div>
