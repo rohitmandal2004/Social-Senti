@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { fetchMetrics, predictSingleComment } from "../api";
 import ActionButton from "../components/ActionButton";
 import BackendErrorBanner from "../components/BackendErrorBanner";
-import FlipCard from "../components/FlipCard";
 import HoldButton from "../components/HoldButton";
 import {
   PlatformChip,
@@ -268,12 +267,12 @@ function buildResultExplanation(result, cleanedTokens) {
   return parts.join(" ");
 }
 
-export default function AnalyzePage({ onApiStatusChange }) {
+export default function AnalyzePage({ onApiStatusChange, onAddHistory }) {
+  const location = useLocation();
   const [text, setText] = useState("");
   const [selectedHint, setSelectedHint] = useState(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
-  const [recentHistory, setRecentHistory] = useState([]);
   const [copiedKey, setCopiedKey] = useState("");
   const [telemetry, setTelemetry] = useState(null);
   const [validationError, setValidationError] = useState("");
@@ -287,47 +286,17 @@ export default function AnalyzePage({ onApiStatusChange }) {
   const lastAnalyzedRef = useRef("");
   const resultRegionRef = useRef(null);
 
-  function handleExportHistory(format) {
-    if (!recentHistory.length) return;
-    let content = "";
-    let mime = "application/json";
-    let ext = "json";
-    if (format === "csv") {
-      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const header = "text,label,confidence,positive,neutral,negative,cleaned_text";
-      const rows = recentHistory.map((h) =>
-        [
-          esc(h.text),
-          esc(h.result.label),
-          h.result.confidence,
-          h.result.probabilities?.Positive ?? "",
-          h.result.probabilities?.Neutral ?? "",
-          h.result.probabilities?.Negative ?? "",
-          esc(h.result.cleaned_text),
-        ].join(",")
-      );
-      content = [header, ...rows].join("\n");
-      mime = "text/csv;charset=utf-8";
-      ext = "csv";
-    } else {
-      content = JSON.stringify(
-        recentHistory.map((h) => ({
-          text: h.text,
-          platform_hint: h.hint?.platform || null,
-          ...h.result,
-        })),
-        null,
-        2
-      );
-    }
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `vibelens-session-${Date.now()}.${ext}`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
+  useEffect(() => {
+    const item = location.state?.preloadHistoryItem;
+    if (!item) return;
+    setText(item.text || "");
+    setSelectedHint(item.hint ?? null);
+    setResult(item.result ?? null);
+    setLatencyMs(item.latencyMs ?? null);
+    setValidationError("");
+    requestAnimationFrame(scrollToResult);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
 
   useEffect(() => {
     let cancelled = false;
@@ -399,15 +368,13 @@ export default function AnalyzePage({ onApiStatusChange }) {
       setResult(data);
       const activeHint =
         hintOverride !== undefined ? hintOverride : selectedHint;
-      setRecentHistory((prev) => {
-        const entry = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          text: inputText,
-          hint: activeHint,
-          result: data,
-        };
-        const deduped = prev.filter((item) => item.text !== inputText);
-        return [entry, ...deduped].slice(0, 5);
+      onAddHistory?.({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        text: inputText,
+        hint: activeHint,
+        result: data,
+        latencyMs: elapsed,
+        createdAt: Date.now(),
       });
       onApiStatusChange?.(true);
     } catch (err) {
@@ -514,18 +481,13 @@ export default function AnalyzePage({ onApiStatusChange }) {
     <div className="space-y-6 sm:space-y-8 lg:space-y-10">
       {/* Hero with Immediate Quick-Analyze Input */}
       <section className="glass-hero p-5 sm:p-7 lg:p-8">
-        <div
-          aria-hidden="true"
-          className="hero-dot-grid absolute inset-0 pointer-events-none opacity-55"
-        />
-
         <div className="relative z-10 space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
             <div className="lg:col-span-7 space-y-3 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="glass-pill inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono uppercase tracking-[0.08em] text-[#E2E8F0]">
                   <span className="w-2 h-2 rounded-full bg-[#22C55E]" />
-                  Real-Time Sentiment Inference
+                  Sentiment Analysis
                 </span>
                 <span className="glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono text-[#E2E8F0]">
                   <TensorFlowLogo className="w-[18px] h-[18px]" />
@@ -588,11 +550,11 @@ export default function AnalyzePage({ onApiStatusChange }) {
               </div>
             </div>
 
-            {/* Compact Telemetry Summary */}
+            {/* Compact Model Snapshot */}
             <div className="lg:col-span-5 glass-well rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
                 <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#E2E8F0] font-semibold">
-                  Model Telemetry
+                  Model Snapshot
                 </span>
                 <Link
                   to="/performance"
@@ -813,21 +775,13 @@ export default function AnalyzePage({ onApiStatusChange }) {
           onSubmit={handleSubmit}
           className="lg:col-span-7 xl:col-span-5 editorial-card overflow-hidden"
         >
-          {/* IDE-style Editor Top Chrome */}
           <div className="px-4 sm:px-6 py-3 border-b border-slate-700/70 bg-[#161F2E]/90 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="flex items-center gap-1.5" aria-hidden="true">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#E00000]/75" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[#FFA97B]" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[#9FED72]" />
-              </div>
-              <label
-                htmlFor="comment-input"
-                className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#CBD5E1] font-semibold"
-              >
-                comment_input.txt
-              </label>
-            </div>
+            <label
+              htmlFor="comment-input"
+              className="text-xs font-mono uppercase tracking-[0.06em] text-[#E2E8F0] font-semibold"
+            >
+              Comment Input
+            </label>
 
             <div className="flex items-center gap-2">
               {selectedHint && (
@@ -975,7 +929,7 @@ export default function AnalyzePage({ onApiStatusChange }) {
               </div>
               <div className="space-y-1">
                 <p className="text-xs font-mono uppercase tracking-[0.08em] text-[#F1F5F9] font-semibold">
-                  Diagnostic Inference Ready
+                  Ready to Analyze
                 </p>
                 <p className="text-xs text-[#94A3B8] max-w-xs mx-auto leading-relaxed">
                   Submit a comment or tap a platform sample below to inspect
@@ -1199,158 +1153,6 @@ export default function AnalyzePage({ onApiStatusChange }) {
           )}
         </div>
       </div>
-
-      {/* Session Recent History (last 5 analyzed comments) */}
-      {recentHistory.length > 0 && (
-        <section className="editorial-card card-peach p-4 sm:p-5 space-y-3 animate-fade-up">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-bold tracking-tight text-xl sm:text-2xl text-[#F1F5F9]">
-              Recent Checks ({recentHistory.length})
-            </h2>
-            <div className="flex flex-wrap items-center gap-2">
-              <HoldButton
-                size="sm"
-                radius={14}
-                holdTime={700}
-                fillColor="#2563eb"
-                doneLabel="Exported"
-                onHold={() => handleExportHistory("csv")}
-                onTap={() => handleExportHistory("csv")}
-              >
-                Export CSV
-              </HoldButton>
-              <HoldButton
-                size="sm"
-                radius={14}
-                holdTime={700}
-                fillColor="#2563eb"
-                doneLabel="Exported"
-                onHold={() => handleExportHistory("json")}
-                onTap={() => handleExportHistory("json")}
-              >
-                Export JSON
-              </HoldButton>
-              <HoldButton
-                size="sm"
-                radius={14}
-                holdTime={1000}
-                fillColor="#dc3745"
-                doneLabel="Cleared"
-                onHold={() => setRecentHistory([])}
-              >
-                Hold to clear
-              </HoldButton>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-            {recentHistory.map((item) => {
-              const probs = item.result?.probabilities || {};
-              const posPct = Math.round((probs.positive ?? 0) * 100);
-              const neuPct = Math.round((probs.neutral ?? 0) * 100);
-              const negPct = Math.round((probs.negative ?? 0) * 100);
-
-              return (
-                <FlipCard
-                  key={item.id}
-                  width={420}
-                  height={196}
-                  radius={16}
-                  background="#121722"
-                  color="#F1F5F9"
-                  glareOpacity={0.18}
-                  tiltMax={10}
-                  hoverScale={1.02}
-                  shadowOpacity={0.35}
-                  className="w-full"
-                  ariaLabel={`Recent check: ${item.result.label} ${(
-                    item.result.confidence * 100
-                  ).toFixed(0)}%. Click or drag to flip for breakdown.`}
-                  front={
-                    <div className="h-full p-3.5 flex flex-col justify-between border border-white/10 rounded-[16px]">
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-1.5">
-                          <SentimentBadge label={item.result.label} />
-                          <span className="font-mono text-xs text-[#94A3B8]">
-                            {(item.result.confidence * 100).toFixed(0)}%
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#E2E8F0] line-clamp-3 leading-relaxed">
-                          {item.text}
-                        </p>
-                      </div>
-                      <div className="flex items-center justify-between text-[11px] font-mono text-[#64748B] pt-2 border-t border-white/5">
-                        <span className="truncate">
-                          {typeof item.hint === "string"
-                            ? item.hint
-                            : item.hint?.platform || item.hint?.group || "General"}
-                        </span>
-                        <span className="text-[#94A3B8]">Flip ↻</span>
-                      </div>
-                    </div>
-                  }
-                  back={
-                    <div className="h-full p-3.5 flex flex-col justify-between border border-white/15 rounded-[16px] bg-[#161D2B]">
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-[11px] font-mono text-[#94A3B8]">
-                          <span>PROBABILITIES</span>
-                          <span>{item.result.latency_ms ?? "—"} ms</span>
-                        </div>
-                        <div className="space-y-1.5 text-[11px] font-mono">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[#4ADE80]">POS</span>
-                            <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                              <div
-                                className="h-full bg-[#22C55E]"
-                                style={{ width: `${posPct}%` }}
-                              />
-                            </div>
-                            <span className="w-8 text-right text-[#E2E8F0]">{posPct}%</span>
-                          </div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[#FBBF24]">NEU</span>
-                            <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                              <div
-                                className="h-full bg-[#F59E0B]"
-                                style={{ width: `${neuPct}%` }}
-                              />
-                            </div>
-                            <span className="w-8 text-right text-[#E2E8F0]">{neuPct}%</span>
-                          </div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[#FB7185]">NEG</span>
-                            <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                              <div
-                                className="h-full bg-[#FF1244]"
-                                style={{ width: `${negPct}%` }}
-                              />
-                            </div>
-                            <span className="w-8 text-right text-[#E2E8F0]">{negPct}%</span>
-                          </div>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setText(item.text);
-                          setSelectedHint(item.hint);
-                          setResult(item.result);
-                          setValidationError("");
-                        }}
-                        className="w-full py-1.5 px-2.5 rounded-lg bg-white/10 hover:bg-[#ff1244] text-[#F1F5F9] text-xs font-medium transition-colors"
-                      >
-                        Load into analyzer
-                      </button>
-                    </div>
-                  }
-                />
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       {/* Expandable Browse Examples Panel (Platform Tabs — no duplication with Quick Presets) */}
       <section className="editorial-card p-5 sm:p-6 space-y-4">

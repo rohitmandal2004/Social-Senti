@@ -15,6 +15,21 @@ import AnalyzePage from "./pages/AnalyzePage";
 const BatchPage = lazy(() => import("./pages/BatchPage"));
 const PerformancePage = lazy(() => import("./pages/PerformancePage"));
 const HowItWorksPage = lazy(() => import("./pages/HowItWorksPage"));
+const HistoryPage = lazy(() => import("./pages/HistoryPage"));
+
+const HISTORY_STORAGE_KEY = "vibelens_history_v1";
+const MAX_HISTORY_ITEMS = 25;
+
+function loadStoredHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 function RouteLoadingFallback() {
   return (
@@ -107,6 +122,30 @@ class AppErrorBoundary extends Component {
 
 export default function App() {
   const [apiHealthy, setApiHealthy] = useState(null);
+  const [history, setHistory] = useState(loadStoredHistory);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [history]);
+
+  function addHistoryEntry(entry) {
+    setHistory((prev) => {
+      const deduped = prev.filter((item) => item.text !== entry.text);
+      return [entry, ...deduped].slice(0, MAX_HISTORY_ITEMS);
+    });
+  }
+
+  function removeHistoryEntry(id) {
+    setHistory((prev) => prev.filter((item) => item.id !== id));
+  }
+
+  function clearHistory() {
+    setHistory([]);
+  }
 
   // Prefetch lazy route chunks on idle so tab switching feels instantaneous
   useEffect(() => {
@@ -149,7 +188,7 @@ export default function App() {
       <div className="glass-ambient-bg" aria-hidden="true" />
 
       <div className="relative z-10 min-h-screen flex flex-col">
-        <Navbar apiHealthy={apiHealthy} />
+        <Navbar apiHealthy={apiHealthy} historyCount={history.length} />
 
         <main className="flex-1 max-w-[1560px] w-full mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-9 lg:py-12">
           <AppErrorBoundary>
@@ -158,7 +197,12 @@ export default function App() {
                 <Routes>
                   <Route
                     path="/"
-                    element={<AnalyzePage onApiStatusChange={setApiHealthy} />}
+                    element={
+                      <AnalyzePage
+                        onApiStatusChange={setApiHealthy}
+                        onAddHistory={addHistoryEntry}
+                      />
+                    }
                   />
                   <Route
                     path="/batch"
@@ -171,6 +215,16 @@ export default function App() {
                     }
                   />
                   <Route path="/how-it-works" element={<HowItWorksPage />} />
+                  <Route
+                    path="/history"
+                    element={
+                      <HistoryPage
+                        history={history}
+                        onRemoveItem={removeHistoryEntry}
+                        onClearHistory={clearHistory}
+                      />
+                    }
+                  />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </Suspense>

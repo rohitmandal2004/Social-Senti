@@ -89,7 +89,7 @@ const NAV_ITEMS = [
 
 const CHERRY_DROP_COLORS = ["#ff1244", "#ff3b6b", "#ff7597"];
 
-export default function Navbar({ apiHealthy }) {
+export default function Navbar({ apiHealthy, historyCount = 0 }) {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -130,19 +130,19 @@ export default function Navbar({ apiHealthy }) {
       {/* Top Header: Centered bigger VibeLens logo on Mobile; GooeyNav capsule on Tablet/Desktop (md+) */}
       <header className="pt-4 pb-1 md:pt-3 md:pb-5 md:sticky md:top-0 z-30 px-4 sm:px-6 lg:px-8 xl:px-10 md:bg-gradient-to-b md:from-[#090C10] md:via-[#090C10]/95 md:to-transparent">
         <div className="max-w-[1560px] mx-auto transition-colors">
-          <div className="relative md:h-[72px] flex items-center justify-center md:justify-between gap-3">
-            {/* Brand: Centered on Mobile (< 768px), Left-aligned on Tablet/Desktop */}
+          <div className="relative md:h-[72px] flex items-center justify-between gap-3">
+            {/* Brand: Left-aligned */}
             <NavLink
               to="/"
-              className="flex items-center gap-3 md:gap-2.5 text-[#F1F5F9] min-w-0 py-1 md:py-0 rounded-xl focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
+              className="flex items-center gap-2.5 text-[#F1F5F9] min-w-0 py-1 md:py-0 rounded-xl focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
             >
-              <BrandLogo className="w-16 h-16 md:w-14 md:h-14 shrink-0 drop-shadow-sm" />
+              <BrandLogo className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 drop-shadow-sm" />
               <div className="truncate text-left">
-                <span className="text-[30px] md:text-xl font-bold tracking-tight block leading-none truncate">
+                <span className="text-[24px] sm:text-[26px] md:text-xl font-bold tracking-tight block leading-none truncate">
                   <span className="text-[#F1F5F9]">Vibe</span>
                   <span className="text-[#4ADE80]">Lens</span>
                 </span>
-                <span className="text-xs md:text-[10px] font-mono uppercase tracking-[0.16em] text-[#A3B3C6] block mt-1 md:mt-0.5 truncate">
+                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#A3B3C6] block mt-0.5 truncate">
                   Decode · Analyze · Feel
                 </span>
               </div>
@@ -171,34 +171,74 @@ export default function Navbar({ apiHealthy }) {
               />
             </div>
 
-            {/* Live API Status Pill: Shown on Tablet/Desktop */}
-            <span
-              title={
-                apiHealthy === true
-                  ? "FastAPI backend connected"
-                  : apiHealthy === false
-                  ? "FastAPI backend offline"
-                  : "Checking backend status"
-              }
-              className="hidden md:inline-flex glass-pill items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-full text-xs font-mono text-[#E2E8F0] shrink-0"
-            >
+            {/* Right Controls: History Link (All Viewports) + API Status Pill (md+) */}
+            <div className="flex items-center gap-2 shrink-0">
+              <NavLink
+                to="/history"
+                aria-label={`Analysis history (${historyCount} saved)`}
+                className={({ isActive }) =>
+                  `inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-full text-xs font-mono border transition-colors ${
+                    isActive
+                      ? "bg-[#FF1244] text-white border-[#FF1244]"
+                      : "glass-pill text-[#E2E8F0] border-white/10 hover:border-white/30 hover:text-white"
+                  }`
+                }
+              >
+                <svg
+                  className="w-3.5 h-3.5 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 12a9 9 0 1 0 3-6.7L3 8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M3 3v5h5M12 7v5l3 2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>History</span>
+                {historyCount > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full bg-white/15 text-[10px] font-semibold leading-tight">
+                    {historyCount}
+                  </span>
+                )}
+              </NavLink>
+
               <span
-                className={`w-2 h-2 rounded-full ${
+                title={
                   apiHealthy === true
-                    ? "bg-[#22C55E] ring-2 ring-[#22C55E]/35"
+                    ? "FastAPI backend connected"
                     : apiHealthy === false
-                    ? "bg-[#FF1244] ring-2 ring-[#FF1244]/35"
-                    : "bg-[#F59E0B]"
-                }`}
-              />
-              <span>
-                {apiHealthy === true
-                  ? "API Ready"
-                  : apiHealthy === false
-                  ? "Offline"
-                  : "Checking"}
+                    ? "FastAPI backend offline"
+                    : "Checking backend status"
+                }
+                className="hidden md:inline-flex glass-pill items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-full text-xs font-mono text-[#E2E8F0] shrink-0"
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    apiHealthy === true
+                      ? "bg-[#22C55E] ring-2 ring-[#22C55E]/35"
+                      : apiHealthy === false
+                      ? "bg-[#FF1244] ring-2 ring-[#FF1244]/35"
+                      : "bg-[#F59E0B]"
+                  }`}
+                />
+                <span>
+                  {apiHealthy === true
+                    ? "API Ready"
+                    : apiHealthy === false
+                    ? "Offline"
+                    : "Checking"}
+                </span>
               </span>
-            </span>
+            </div>
           </div>
         </div>
       </header>
