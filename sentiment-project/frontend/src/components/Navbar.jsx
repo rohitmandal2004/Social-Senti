@@ -5,7 +5,7 @@ import { BrandLogo } from "./PlatformLogo";
 
 const NAV_ITEMS = [
   {
-    to: "/",
+    to: "/analyze",
     label: "Analyze",
     mobileLabel: "Analyze",
     icon: (active) => (
@@ -95,9 +95,7 @@ export default function Navbar({ apiHealthy }) {
 
   const activeIndex = useMemo(() => {
     const idx = NAV_ITEMS.findIndex((item) =>
-      item.to === "/"
-        ? location.pathname === "/"
-        : location.pathname.startsWith(item.to)
+      location.pathname.startsWith(item.to)
     );
     return idx >= 0 ? idx : 0;
   }, [location.pathname]);
