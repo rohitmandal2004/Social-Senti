@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ActionButton from "../components/ActionButton";
 import { BrandLogo, PlatformLogo } from "../components/PlatformLogo";
@@ -6,9 +7,27 @@ const PLATFORMS = ["YouTube", "Twitter", "Instagram", "Facebook", "Hinglish-YT",
 
 export default function LandingPage() {
   const navigate = useNavigate();
+  const [flippingOut, setFlippingOut] = useState(false);
+
+  function handleGetStarted() {
+    if (flippingOut) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      navigate("/analyze");
+      return;
+    }
+    setFlippingOut(true);
+    window.setTimeout(() => {
+      navigate("/analyze", { state: { fromLandingFlip: true } });
+    }, 320);
+  }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 py-12">
+    <div
+      className={`min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 py-12 ${
+        flippingOut ? "page-flip-exit" : ""
+      }`}
+    >
       <div className="w-full max-w-3xl mx-auto text-center space-y-8 animate-fade-up">
         {/* Brand */}
         <div className="inline-flex items-center gap-3.5">
@@ -41,7 +60,8 @@ export default function LandingPage() {
             type="button"
             label="Get Started"
             activeLabel="Opening..."
-            onClick={() => navigate("/analyze")}
+            isLoading={flippingOut}
+            onClick={handleGetStarted}
           />
         </div>
 

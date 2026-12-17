@@ -109,6 +109,7 @@ class AppErrorBoundary extends Component {
 function AppShell({ apiHealthy, setApiHealthy }) {
   const location = useLocation();
   const isLanding = location.pathname === "/";
+  const fromLandingFlip = Boolean(location.state?.fromLandingFlip);
 
   if (isLanding) {
     return (
@@ -121,7 +122,11 @@ function AppShell({ apiHealthy, setApiHealthy }) {
   }
 
   return (
-    <div className="relative z-10 min-h-screen flex flex-col">
+    <div
+      className={`relative z-10 min-h-screen flex flex-col ${
+        fromLandingFlip ? "page-flip-enter" : ""
+      }`}
+    >
       <Navbar apiHealthy={apiHealthy} />
 
       <main className="flex-1 max-w-[1560px] w-full mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-9 lg:py-12">
