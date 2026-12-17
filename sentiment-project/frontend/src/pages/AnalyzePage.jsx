@@ -458,44 +458,6 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      {/* Compact Quick Presets + Cold-Start / Privacy Note */}
-      <section className="editorial-card px-4 sm:px-5 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6] mr-1">
-            Quick Presets:
-          </span>
-          {EXAMPLE_GROUPS.map((grp) => {
-            const sample = grp.items[0];
-            const isActive = text.trim() === sample.text.trim();
-            return (
-              <button
-                key={`hero-preset-${grp.platform}`}
-                type="button"
-                onClick={() => handleSelectExample(grp, sample)}
-                className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-full text-xs font-medium border transition-colors ${
-                  isActive
-                    ? "bg-[#1E293B] text-white border-[#38BDF8]"
-                    : "bg-[#11151D] text-[#E2E8F0] border-white/15 hover:border-white/35 hover:text-white"
-                }`}
-              >
-                <PlatformLogo
-                  platform={grp.platform}
-                  className="w-4 h-4 shrink-0"
-                  idSuffix={`hero-preset-${grp.platform}`}
-                />
-                <span>{grp.platform}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <p className="text-xs text-[#A3B3C6]">
-          {apiHealthy === null
-            ? "Starting analytics service — first request may take a few seconds."
-            : "Your text is sent to the analysis service for classification."}
-        </p>
-      </section>
-
       {backendDownMsg && (
         <BackendErrorBanner
           message={backendDownMsg}
