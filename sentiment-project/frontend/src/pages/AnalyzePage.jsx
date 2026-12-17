@@ -267,7 +267,7 @@ function buildResultExplanation(result, cleanedTokens) {
   return parts.join(" ");
 }
 
-export default function AnalyzePage({ onApiStatusChange }) {
+export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
   const [text, setText] = useState("");
   const [selectedHint, setSelectedHint] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -550,17 +550,51 @@ export default function AnalyzePage({ onApiStatusChange }) {
               <label htmlFor="hero-quick-input" className="sr-only">
                 Enter a social media comment to analyze
               </label>
-              <input
-                id="hero-quick-input"
-                type="text"
-                value={text}
-                onChange={(e) => {
-                  setText(e.target.value);
-                  if (validationError) setValidationError("");
-                }}
-                placeholder="Paste or type any comment (English, Hinglish, Hindi) and press Enter..."
-                className="flex-1 min-h-[44px] rounded-xl bg-[#11151D] border border-white/15 px-4 py-2.5 text-sm sm:text-base text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#38BDF8]"
-              />
+              <div className="relative flex-1 flex items-center">
+                <input
+                  id="hero-quick-input"
+                  type="text"
+                  value={text}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    if (validationError) setValidationError("");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape" && validationError) {
+                      setValidationError("");
+                    }
+                  }}
+                  placeholder="Paste or type any comment (English, Hinglish, Hindi) and press Enter..."
+                  className="w-full min-h-[44px] rounded-xl bg-[#11151D] border border-white/15 pl-4 pr-10 py-2.5 text-sm sm:text-base text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#38BDF8]"
+                />
+                {text.length > 0 && (
+                  <button
+                    type="button"
+                    aria-label="Clear comment input"
+                    onClick={() => {
+                      setText("");
+                      setSelectedHint(null);
+                      setValidationError("");
+                    }}
+                    className="absolute right-2 w-7 h-7 rounded-full flex items-center justify-center text-[#94A3B8] hover:text-white hover:bg-white/10 transition-colors"
+                  >
+                    <svg
+                      className="w-3.5 h-3.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M18 6 6 18M6 6l12 12"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                )}
+              </div>
               <ActionButton
                 type="submit"
                 label="Analyze Comment"
@@ -603,7 +637,9 @@ export default function AnalyzePage({ onApiStatusChange }) {
               </div>
 
               <p className="text-xs text-[#A3B3C6]">
-                Your text is sent to the analysis service for classification.
+                {apiHealthy === null
+                  ? "Starting analytics service — first request may take a few seconds."
+                  : "Your text is sent to the analysis service for classification."}
               </p>
             </div>
           </form>
@@ -1132,6 +1168,30 @@ export default function AnalyzePage({ onApiStatusChange }) {
               role="tablist"
               aria-label="Example platforms"
               className="flex flex-wrap gap-2"
+              onKeyDown={(e) => {
+                const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
+                if (!keys.includes(e.key)) return;
+                e.preventDefault();
+                const currentIdx = EXAMPLE_GROUPS.findIndex(
+                  (g) => g.platform === activeExamplePlatform
+                );
+                let nextIdx = currentIdx;
+                if (e.key === "ArrowRight") {
+                  nextIdx = (currentIdx + 1) % EXAMPLE_GROUPS.length;
+                } else if (e.key === "ArrowLeft") {
+                  nextIdx =
+                    (currentIdx - 1 + EXAMPLE_GROUPS.length) %
+                    EXAMPLE_GROUPS.length;
+                } else if (e.key === "Home") {
+                  nextIdx = 0;
+                } else if (e.key === "End") {
+                  nextIdx = EXAMPLE_GROUPS.length - 1;
+                }
+                const nextPlatform = EXAMPLE_GROUPS[nextIdx].platform;
+                setActiveExamplePlatform(nextPlatform);
+                const buttons = e.currentTarget.querySelectorAll('[role="tab"]');
+                buttons[nextIdx]?.focus();
+              }}
             >
               {EXAMPLE_GROUPS.map((grp) => {
                 const selected = activeExamplePlatform === grp.platform;
@@ -1140,6 +1200,7 @@ export default function AnalyzePage({ onApiStatusChange }) {
                     key={`tab-${grp.platform}`}
                     type="button"
                     role="tab"
+                    tabIndex={selected ? 0 : -1}
                     aria-selected={selected}
                     onClick={() => setActiveExamplePlatform(grp.platform)}
                     className={`inline-flex items-center gap-2 px-3.5 min-h-[42px] rounded-full text-xs sm:text-[13px] font-medium border transition-colors ${

@@ -158,7 +158,12 @@ export default function App() {
                 <Routes>
                   <Route
                     path="/"
-                    element={<AnalyzePage onApiStatusChange={setApiHealthy} />}
+                    element={
+                      <AnalyzePage
+                        apiHealthy={apiHealthy}
+                        onApiStatusChange={setApiHealthy}
+                      />
+                    }
                   />
                   <Route
                     path="/batch"
