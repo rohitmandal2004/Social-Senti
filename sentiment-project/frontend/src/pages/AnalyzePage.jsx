@@ -1,5 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
 import { fetchMetrics, predictSingleComment } from "../api";
 import ActionButton from "../components/ActionButton";
 import BackendErrorBanner from "../components/BackendErrorBanner";
@@ -15,17 +14,6 @@ import { SENTIMENT_STYLES, SentimentBadge } from "../components/SentimentBadge";
 
 const MAX_CHARS = 1000;
 const MODEL_MAXLEN = 26;
-
-const SUPPORTED_PLATFORMS = [
-  { name: "YouTube", trained: true },
-  { name: "Twitter", trained: true },
-  { name: "Hinglish-YT", trained: true },
-  { name: "Hindi", trained: true },
-  { name: "Facebook", trained: false },
-  { name: "Instagram", trained: false },
-  { name: "Reddit", trained: false },
-  { name: "LinkedIn", trained: false },
-];
 
 const EXAMPLE_GROUPS = [
   {
@@ -295,43 +283,6 @@ function buildResultExplanation(result, cleanedTokens) {
   return parts.join(" ");
 }
 
-const PlatformCarousel = memo(function PlatformCarousel() {
-  return (
-    <div className="pt-1 platform-carousel-viewport">
-      <div className="platform-carousel-track">
-        {[0, 1].map((dupIdx) => (
-          <div
-            key={dupIdx}
-            aria-hidden={dupIdx === 1}
-            className={`flex items-center gap-2.5 pr-2.5 shrink-0 ${
-              dupIdx === 1 ? "platform-carousel-duplicate" : ""
-            }`}
-          >
-            {SUPPORTED_PLATFORMS.map((p) => (
-              <span
-                key={`${dupIdx}-${p.name}`}
-                className="glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs text-[#F1F5F9] shrink-0 select-none"
-              >
-                <PlatformLogo
-                  platform={p.name}
-                  className="w-5 h-5 shrink-0"
-                  idSuffix={`hero-${dupIdx}-${p.name}`}
-                />
-                <span className="font-medium">{p.name}</span>
-                {p.trained && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-[#22C55E]/20 text-[10px] font-mono font-semibold text-[#4ADE80]">
-                    trained
-                  </span>
-                )}
-              </span>
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-});
-
 export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
   const [text, setText] = useState("");
   const [selectedHint, setSelectedHint] = useState(null);
@@ -506,141 +457,43 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
     : [];
 
   return (
-    <div className="space-y-6 sm:space-y-8 lg:space-y-10">
-      {/* Hero with Immediate Quick-Analyze Input */}
-      <section className="glass-hero p-5 sm:p-7 lg:p-8">
-        <div className="relative z-10 space-y-5">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
-            <div className="lg:col-span-7 space-y-3 min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="glass-pill inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono uppercase tracking-[0.08em] text-[#E2E8F0]">
-                  <span className="w-2 h-2 rounded-full bg-[#22C55E]" />
-                  Sentiment Analysis
-                </span>
-                <span className="glass-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono text-[#E2E8F0]">
-                  <TensorFlowLogo className="w-[18px] h-[18px]" />
-                  Bi-LSTM · TF-IDF · NLTK
-                </span>
-              </div>
-
-              <h1 className="text-2xl sm:text-4xl lg:text-[46px] text-[#F1F5F9]">
-                Cross-Platform Comment Sentiment
-              </h1>
-
-              <p className="text-sm sm:text-base text-[#CBD5E1] max-w-2xl leading-relaxed">
-                Analyze social comments across English, Hinglish, and Hindi into{" "}
-                <span className="inline-block px-2 py-0.5 rounded-full bg-[#22C55E]/20 text-[#4ADE80] font-semibold text-xs sm:text-sm">
-                  Positive
-                </span>
-                ,{" "}
-                <span className="inline-block px-2 py-0.5 rounded-full bg-[#F59E0B]/20 text-[#FBBF24] font-semibold text-xs sm:text-sm">
-                  Neutral
-                </span>
-                , or{" "}
-                <span className="inline-block px-2 py-0.5 rounded-full bg-[#FF1244]/20 text-[#FB7185] font-semibold text-xs sm:text-sm">
-                  Negative
-                </span>{" "}
-                with live baseline comparison.
-              </p>
-
-              {/* Moving Platform Logos Carousel */}
-              <PlatformCarousel />
-            </div>
-
-            {/* Compact Model Snapshot */}
-            <div className="lg:col-span-5 glass-well rounded-2xl p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
-                <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#E2E8F0] font-semibold">
-                  Model Snapshot
-                </span>
-                <Link
-                  to="/performance"
-                  className="text-xs font-mono text-[#38BDF8] hover:underline py-1"
-                >
-                  Full Metrics →
-                </Link>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2">
-                <div className="rounded-xl bg-[#11151D] border border-white/5 px-3 py-2">
-                  <span className="block text-[10px] font-mono uppercase text-[#A3B3C6]">
-                    Bi-LSTM Acc
-                  </span>
-                  <span className="font-mono text-base font-bold text-[#F1F5F9]">
-                    {telemetry
-                      ? `${(telemetry.accuracy * 100).toFixed(1)}%`
-                      : "62.8%"}
-                  </span>
-                </div>
-                <div className="rounded-xl bg-[#11151D] border border-white/5 px-3 py-2">
-                  <span className="block text-[10px] font-mono uppercase text-[#A3B3C6]">
-                    TF-IDF Base
-                  </span>
-                  <span className="font-mono text-base font-bold text-[#F1F5F9]">
-                    {telemetry?.baseline
-                      ? `${(telemetry.baseline.accuracy * 100).toFixed(1)}%`
-                      : "62.8%"}
-                  </span>
-                </div>
-                <div className="rounded-xl bg-[#11151D] border border-white/5 px-3 py-2">
-                  <span className="block text-[10px] font-mono uppercase text-[#A3B3C6]">
-                    Corpus
-                  </span>
-                  <span className="font-mono text-sm font-bold text-[#F1F5F9]">
-                    {telemetry?.rows_after_cleaning
-                      ? telemetry.rows_after_cleaning.toLocaleString()
-                      : "44,890"}
-                  </span>
-                </div>
-                <div className="rounded-xl bg-[#11151D] border border-white/5 px-3 py-2">
-                  <span className="block text-[10px] font-mono uppercase text-[#A3B3C6]">
-                    Seq / Vocab
-                  </span>
-                  <span className="font-mono text-sm font-bold text-[#F1F5F9]">
-                    {telemetry ? `${telemetry.maxlen} / 25k` : "27 / 25k"}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Compact Quick Presets + Privacy Note */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 pt-2 border-t border-white/10">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6] mr-1">
-                Quick Presets:
-              </span>
-              {EXAMPLE_GROUPS.map((grp) => {
-                const sample = grp.items[0];
-                const isActive = text.trim() === sample.text.trim();
-                return (
-                  <button
-                    key={`hero-preset-${grp.platform}`}
-                    type="button"
-                    onClick={() => handleSelectExample(grp, sample)}
-                    className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-full text-xs font-medium border transition-colors ${
-                      isActive
-                        ? "bg-[#1E293B] text-white border-[#38BDF8]"
-                        : "bg-[#11151D] text-[#E2E8F0] border-white/15 hover:border-white/35 hover:text-white"
-                    }`}
-                  >
-                    <PlatformLogo
-                      platform={grp.platform}
-                      className="w-4 h-4 shrink-0"
-                      idSuffix={`hero-preset-${grp.platform}`}
-                    />
-                    <span>{grp.platform}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <p className="text-xs text-[#A3B3C6]">
-              {apiHealthy === null
-                ? "Starting analytics service — first request may take a few seconds."
-                : "Your text is sent to the analysis service for classification."}
-            </p>
-          </div>
+    <div className="space-y-6 sm:space-y-8">
+      {/* Compact Quick Presets + Cold-Start / Privacy Note */}
+      <section className="editorial-card px-4 sm:px-5 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6] mr-1">
+            Quick Presets:
+          </span>
+          {EXAMPLE_GROUPS.map((grp) => {
+            const sample = grp.items[0];
+            const isActive = text.trim() === sample.text.trim();
+            return (
+              <button
+                key={`hero-preset-${grp.platform}`}
+                type="button"
+                onClick={() => handleSelectExample(grp, sample)}
+                className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-full text-xs font-medium border transition-colors ${
+                  isActive
+                    ? "bg-[#1E293B] text-white border-[#38BDF8]"
+                    : "bg-[#11151D] text-[#E2E8F0] border-white/15 hover:border-white/35 hover:text-white"
+                }`}
+              >
+                <PlatformLogo
+                  platform={grp.platform}
+                  className="w-4 h-4 shrink-0"
+                  idSuffix={`hero-preset-${grp.platform}`}
+                />
+                <span>{grp.platform}</span>
+              </button>
+            );
+          })}
         </div>
+
+        <p className="text-xs text-[#A3B3C6]">
+          {apiHealthy === null
+            ? "Starting analytics service — first request may take a few seconds."
+            : "Your text is sent to the analysis service for classification."}
+        </p>
       </section>
 
       {backendDownMsg && (
