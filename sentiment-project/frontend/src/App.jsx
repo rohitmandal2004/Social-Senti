@@ -122,14 +122,14 @@ function AppShell({ apiHealthy, setApiHealthy }) {
   }
 
   return (
-    <div
-      className={`relative z-10 min-h-screen flex flex-col ${
-        fromLandingFlip ? "page-flip-enter" : ""
-      }`}
-    >
+    <div className="relative z-10 min-h-screen flex flex-col">
       <Navbar apiHealthy={apiHealthy} />
 
-      <main className="flex-1 max-w-[1560px] w-full mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-9 lg:py-12">
+      <main
+        className={`flex-1 max-w-[1560px] w-full mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-9 lg:py-12 ${
+          fromLandingFlip ? "page-flip-enter" : ""
+        }`}
+      >
         <AppErrorBoundary>
           <DropletPageTransition>
             <Suspense fallback={<RouteLoadingFallback />}>

@@ -300,9 +300,13 @@
     opacity: 0;
     transform: perspective(1400px) rotateY(88deg) scale(0.94);
   }
-  100% {
+  99% {
     opacity: 1;
     transform: perspective(1400px) rotateY(0deg) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
   }
 }
 
