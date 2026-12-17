@@ -40,6 +40,10 @@ const EXAMPLE_GROUPS = [
         label: "Timestamp question",
         text: "What song is playing at 5:14 before the benchmark chart appears?",
       },
+      {
+        label: "Audio quality issue",
+        text: "The explanation is great, but the background mic echo makes it really hard to follow.",
+      },
     ],
   },
   {
@@ -54,6 +58,10 @@ const EXAMPLE_GROUPS = [
         label: "Sarcasm",
         warningTag: "model may fail",
         text: "Oh fantastic, another forced update right before my client presentation. Truly brilliant timing.",
+      },
+      {
+        label: "Launch praise",
+        text: "Just migrated our entire pipeline in 15 minutes. Cleanest developer experience I've used all year!",
       },
     ],
   },
@@ -70,6 +78,10 @@ const EXAMPLE_GROUPS = [
         label: "Community update",
         text: "The neighborhood farmers market opens at 8am this Saturday next to the library parking lot.",
       },
+      {
+        label: "Event appreciation",
+        text: "Huge thank you to everyone who volunteered at Sunday's cleanup drive, the park looks amazing!",
+      },
     ],
   },
   {
@@ -84,6 +96,11 @@ const EXAMPLE_GROUPS = [
       {
         label: "Shipping complaint",
         text: "Still waiting on order #4821 after three weeks and customer support hasn't replied once 😡",
+      },
+      {
+        label: "Product shoutout",
+        highlightTag: "emoji demojized",
+        text: "Minimal design and super sturdy build quality, worth every penny 🔥💯",
       },
     ],
   },
@@ -101,6 +118,11 @@ const EXAMPLE_GROUPS = [
         highlightTag: "Hinglish negation",
         text: "Ye naya update bilkul bekar hai, kuch bhi kaam nahi kar raha 😡",
       },
+      {
+        label: "Hinglish mixed review",
+        highlightTag: "Hinglish",
+        text: "Camera quality theek hai par battery backup aur fast hona chahiye tha.",
+      },
     ],
   },
   {
@@ -116,6 +138,11 @@ const EXAMPLE_GROUPS = [
         label: "Hindi negative review",
         highlightTag: "हिन्दी negation",
         text: "इसकी कीमत के हिसाब से क्वालिटी अच्छी नहीं है, बिल्कुल निराश किया।",
+      },
+      {
+        label: "Hindi neutral query",
+        highlightTag: "हिन्दी",
+        text: "क्या यह मॉडल ऑफलाइन भी काम करता है या इसके लिए इंटरनेट ज़रूरी है?",
       },
     ],
   },
@@ -316,17 +343,27 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
   const [backendDownMsg, setBackendDownMsg] = useState("");
   const [latencyMs, setLatencyMs] = useState(null);
   const [showTechDetails, setShowTechDetails] = useState(false);
-  const [browseExamplesOpen, setBrowseExamplesOpen] = useState(false);
   const [activeExamplePlatform, setActiveExamplePlatform] = useState(
+    EXAMPLE_GROUPS[0].platform
+  );
+  const [deckAnchorPlatform, setDeckAnchorPlatform] = useState(
     EXAMPLE_GROUPS[0].platform
   );
   const [activeSwapIndex, setActiveSwapIndex] = useState(0);
   const lastAnalyzedRef = useRef("");
   const resultRegionRef = useRef(null);
 
-  const allExamples = EXAMPLE_GROUPS.flatMap((grp) =>
+  const flatExamples = EXAMPLE_GROUPS.flatMap((grp) =>
     grp.items.map((item) => ({ grp, item }))
   );
+  const anchorIdx = Math.max(
+    0,
+    flatExamples.findIndex((e) => e.grp.platform === deckAnchorPlatform)
+  );
+  const allExamples = [
+    ...flatExamples.slice(anchorIdx),
+    ...flatExamples.slice(0, anchorIdx),
+  ];
 
   useEffect(() => {
     let cancelled = false;
@@ -1144,171 +1181,152 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
         </div>
       </div>
 
-      {/* Expandable Browse Examples Panel (Platform Tabs — no duplication with Quick Presets) */}
-      <section className="editorial-card p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 className="font-bold tracking-tight text-lg sm:text-xl text-[#F1F5F9]">
-              Browse Examples Library
-            </h2>
-            <p className="text-xs sm:text-sm text-[#94A3B8]">
-              Platform labels are style hints only — the model never uses platform as an input feature.
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-expanded={browseExamplesOpen}
-            aria-controls="browse-examples-panel"
-            onClick={() => setBrowseExamplesOpen((v) => !v)}
-            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-full bg-[#151B26] border border-white/15 text-xs sm:text-sm font-medium text-[#E2E8F0] hover:text-white hover:border-white/30 transition-colors shrink-0"
-          >
-            <span>{browseExamplesOpen ? "Hide examples" : "Browse examples"}</span>
-            <svg
-              className={`w-4 h-4 text-[#94A3B8] transition-transform duration-200 ${
-                browseExamplesOpen ? "rotate-180" : ""
-              }`}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
+      {/* Direct Interactive Examples Deck */}
+      <section className="editorial-card p-5 sm:p-6 space-y-5">
+        <div>
+          <h2 className="font-bold tracking-tight text-lg sm:text-xl text-[#F1F5F9]">
+            Try Platform Examples
+          </h2>
+          <p className="text-xs sm:text-sm text-[#94A3B8]">
+            Platform labels are style hints only — the model never uses platform as an input feature.
+          </p>
         </div>
 
-        {browseExamplesOpen && (
+        <div id="browse-examples-panel" className="space-y-4">
           <div
-            id="browse-examples-panel"
-            className="space-y-4 pt-4 border-t border-white/10"
+            role="tablist"
+            aria-label="Example platforms"
+            className="flex flex-wrap gap-2"
+            onKeyDown={(e) => {
+              const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
+              if (!keys.includes(e.key)) return;
+              e.preventDefault();
+              const currentIdx = EXAMPLE_GROUPS.findIndex(
+                (g) => g.platform === activeExamplePlatform
+              );
+              let nextIdx = currentIdx;
+              if (e.key === "ArrowRight") {
+                nextIdx = (currentIdx + 1) % EXAMPLE_GROUPS.length;
+              } else if (e.key === "ArrowLeft") {
+                nextIdx =
+                  (currentIdx - 1 + EXAMPLE_GROUPS.length) %
+                  EXAMPLE_GROUPS.length;
+              } else if (e.key === "Home") {
+                nextIdx = 0;
+              } else if (e.key === "End") {
+                nextIdx = EXAMPLE_GROUPS.length - 1;
+              }
+              const nextPlatform = EXAMPLE_GROUPS[nextIdx].platform;
+              setActiveExamplePlatform(nextPlatform);
+              setDeckAnchorPlatform(nextPlatform);
+              setActiveSwapIndex(0);
+              const buttons = e.currentTarget.querySelectorAll('[role="tab"]');
+              buttons[nextIdx]?.focus();
+            }}
           >
-            <div
-              role="tablist"
-              aria-label="Example platforms"
-              className="flex flex-wrap gap-2"
-              onKeyDown={(e) => {
-                const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
-                if (!keys.includes(e.key)) return;
-                e.preventDefault();
-                const currentIdx = EXAMPLE_GROUPS.findIndex(
-                  (g) => g.platform === activeExamplePlatform
-                );
-                let nextIdx = currentIdx;
-                if (e.key === "ArrowRight") {
-                  nextIdx = (currentIdx + 1) % EXAMPLE_GROUPS.length;
-                } else if (e.key === "ArrowLeft") {
-                  nextIdx =
-                    (currentIdx - 1 + EXAMPLE_GROUPS.length) %
-                    EXAMPLE_GROUPS.length;
-                } else if (e.key === "Home") {
-                  nextIdx = 0;
-                } else if (e.key === "End") {
-                  nextIdx = EXAMPLE_GROUPS.length - 1;
+            {EXAMPLE_GROUPS.map((grp) => {
+              const selected = activeExamplePlatform === grp.platform;
+              return (
+                <button
+                  key={`tab-${grp.platform}`}
+                  type="button"
+                  role="tab"
+                  tabIndex={selected ? 0 : -1}
+                  aria-selected={selected}
+                  onClick={() => {
+                    setActiveExamplePlatform(grp.platform);
+                    setDeckAnchorPlatform(grp.platform);
+                    setActiveSwapIndex(0);
+                  }}
+                  className={`inline-flex items-center gap-2 px-3.5 min-h-[42px] rounded-full text-xs sm:text-[13px] font-medium border transition-colors ${
+                    selected
+                      ? "bg-[#FF1244] text-white border-[#FF1244]"
+                      : "bg-[#0F141D] text-[#CBD5E1] border-white/10 hover:text-white hover:border-white/25"
+                  }`}
+                >
+                  <PlatformLogo
+                    platform={grp.platform}
+                    className="w-[18px] h-[18px] shrink-0"
+                    idSuffix={`tab-${grp.platform}`}
+                  />
+                  <span>{grp.platform}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="h-[380px] sm:h-[430px] relative">
+            <CardSwap
+              key={deckAnchorPlatform}
+              width={560}
+              height={285}
+              cardDistance={48}
+              verticalDistance={48}
+              depth={80}
+              skewAmount={4}
+              visibleCards={4}
+              delay={4500}
+              autoplay={true}
+              pauseOnHover={true}
+              draggable={true}
+              theme="dark"
+              onChange={(idx) => {
+                setActiveSwapIndex(idx);
+                const entry = allExamples[idx];
+                if (entry) setActiveExamplePlatform(entry.grp.platform);
+              }}
+              onCardClick={(idx) => {
+                if (idx === activeSwapIndex) {
+                  const entry = allExamples[idx];
+                  if (entry) handleSelectExample(entry.grp, entry.item);
                 }
-                const nextPlatform = EXAMPLE_GROUPS[nextIdx].platform;
-                setActiveExamplePlatform(nextPlatform);
-                const buttons = e.currentTarget.querySelectorAll('[role="tab"]');
-                buttons[nextIdx]?.focus();
               }}
             >
-              {EXAMPLE_GROUPS.map((grp) => {
-                const selected = activeExamplePlatform === grp.platform;
-                return (
-                  <button
-                    key={`tab-${grp.platform}`}
-                    type="button"
-                    role="tab"
-                    tabIndex={selected ? 0 : -1}
-                    aria-selected={selected}
-                    onClick={() => setActiveExamplePlatform(grp.platform)}
-                    className={`inline-flex items-center gap-2 px-3.5 min-h-[42px] rounded-full text-xs sm:text-[13px] font-medium border transition-colors ${
-                      selected
-                        ? "bg-[#FF1244] text-white border-[#FF1244]"
-                        : "bg-[#0F141D] text-[#CBD5E1] border-white/10 hover:text-white hover:border-white/25"
-                    }`}
-                  >
-                    <PlatformLogo
-                      platform={grp.platform}
-                      className="w-[18px] h-[18px] shrink-0"
-                      idSuffix={`tab-${grp.platform}`}
-                    />
-                    <span>{grp.platform}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="h-[330px] sm:h-[370px] relative">
-              <CardSwap
-                width={480}
-                height={235}
-                cardDistance={44}
-                verticalDistance={46}
-                depth={75}
-                skewAmount={4}
-                visibleCards={4}
-                delay={4500}
-                autoplay={true}
-                pauseOnHover={true}
-                draggable={true}
-                theme="dark"
-                onChange={(idx) => {
-                  setActiveSwapIndex(idx);
-                  const entry = allExamples[idx];
-                  if (entry) setActiveExamplePlatform(entry.grp.platform);
-                }}
-                onCardClick={(idx) => {
-                  if (idx === activeSwapIndex) {
-                    const entry = allExamples[idx];
-                    if (entry) handleSelectExample(entry.grp, entry.item);
-                  }
-                }}
-              >
-                {allExamples.map(({ grp, item }) => (
-                  <Card key={`${grp.platform}-${item.label}`}>
-                    <div className="h-full p-5 sm:p-6 flex flex-col justify-between gap-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold text-[#F1F5F9]">
-                          <PlatformLogo
-                            platform={grp.platform}
-                            className="w-5 h-5 shrink-0"
-                            idSuffix={`swap-${grp.platform}-${item.label}`}
-                          />
-                          <span>{grp.platform}</span>
+              {allExamples.map(({ grp, item }) => (
+                <Card key={`${grp.platform}-${item.label}`}>
+                  <div className="h-full p-6 sm:p-7 flex flex-col justify-between gap-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-mono font-semibold text-[#F1F5F9]">
+                        <PlatformLogo
+                          platform={grp.platform}
+                          className="w-5 h-5 shrink-0"
+                          idSuffix={`swap-${grp.platform}-${item.label}`}
+                        />
+                        <span>{grp.platform}</span>
+                      </span>
+                      {item.warningTag && (
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono uppercase tracking-[0.05em] bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/40">
+                          {item.warningTag}
                         </span>
-                        {item.warningTag && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/40">
-                            {item.warningTag}
-                          </span>
-                        )}
-                        {item.highlightTag && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-[0.05em] bg-[#22C55E]/15 text-[#4ADE80] border border-[#22C55E]/40">
-                            {item.highlightTag}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <p className="text-sm sm:text-base font-semibold text-white">
-                          {item.label}
-                        </p>
-                        <p className="text-xs sm:text-sm text-[#CBD5E1] line-clamp-3 leading-relaxed">
-                          &ldquo;{item.text}&rdquo;
-                        </p>
-                      </div>
-
-                      <div className="flex items-center justify-between text-[11px] font-mono text-[#94A3B8] pt-2 border-t border-white/10">
-                        <span>{grp.group}</span>
-                        <span className="text-[#FF4D73]">Click front card to analyze →</span>
-                      </div>
+                      )}
+                      {item.highlightTag && (
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono uppercase tracking-[0.05em] bg-[#22C55E]/15 text-[#4ADE80] border border-[#22C55E]/40">
+                          {item.highlightTag}
+                        </span>
+                      )}
                     </div>
-                  </Card>
-                ))}
-              </CardSwap>
-            </div>
+
+                    <div className="space-y-2">
+                      <p className="text-base sm:text-lg font-bold text-white">
+                        {item.label}
+                      </p>
+                      <p className="text-sm sm:text-base text-[#F1F5F9] leading-relaxed">
+                        &ldquo;{item.text}&rdquo;
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs font-mono text-[#94A3B8] pt-2.5 border-t border-white/10">
+                      <span>{grp.group}</span>
+                      <span className="text-[#FF4D73] font-medium">
+                        Click front card to analyze →
+                      </span>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </CardSwap>
           </div>
-        )}
+        </div>
       </section>
     </div>
   );
