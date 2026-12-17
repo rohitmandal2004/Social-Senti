@@ -53,21 +53,26 @@ const PlatformCarousel = memo(function PlatformCarousel() {
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const [introSettled, setIntroSettled] = useState(() =>
+  const prefersReduced =
     typeof window !== "undefined"
       ? window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-      : false
-  );
+      : false;
+  const [logoVisible, setLogoVisible] = useState(prefersReduced);
+  const [introSettled, setIntroSettled] = useState(prefersReduced);
   const [flippingOut, setFlippingOut] = useState(false);
   const [telemetry, setTelemetry] = useState(null);
 
   useEffect(() => {
-    if (introSettled) return undefined;
+    if (prefersReduced) return undefined;
+    const raf = requestAnimationFrame(() => setLogoVisible(true));
     const timer = window.setTimeout(() => {
       setIntroSettled(true);
-    }, 1150);
-    return () => window.clearTimeout(timer);
-  }, [introSettled]);
+    }, 1300);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [prefersReduced]);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,31 +88,46 @@ export default function LandingPage() {
 
   function handleGetStarted() {
     if (flippingOut) return;
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
+    if (prefersReduced) {
       navigate("/analyze");
       return;
     }
     setFlippingOut(true);
     window.setTimeout(() => {
       navigate("/analyze", { state: { fromLandingFlip: true } });
-    }, 460);
+    }, 560);
   }
 
   return (
     <div
-      className={`min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 py-10 overflow-x-hidden ${
+      className={`relative min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 py-10 overflow-x-hidden ${
         flippingOut ? "page-flip-exit" : ""
       }`}
     >
+      {/* Subtle radial spotlight behind logo during intro splash */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 transition-opacity duration-[1100ms] ease-out ${
+          logoVisible && !introSettled ? "opacity-100" : "opacity-0"
+        }`}
+        style={{
+          background:
+            "radial-gradient(circle 340px at 50% 46%, rgba(255, 18, 68, 0.10) 0%, rgba(74, 222, 128, 0.05) 45%, transparent 78%)",
+        }}
+      />
+
       <div className="w-full max-w-[1260px] mx-auto flex flex-col items-center">
-        {/* Brand: Starts centered & large, then glides smoothly to top of page */}
+        {/* Brand: Appears big & centered, then glides smoothly to the top */}
         <div
-          className="transition-transform duration-[1050ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform flex justify-center"
+          className={`transition-all duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform flex justify-center ${
+            logoVisible ? "opacity-100" : "opacity-0"
+          }`}
           style={{
-            transform: introSettled
+            transform: !logoVisible
+              ? "translate3d(0, 23vh, 0) scale(1.62)"
+              : introSettled
               ? "translate3d(0, 0, 0) scale(1)"
-              : "translate3d(0, 22vh, 0) scale(1.38)",
+              : "translate3d(0, 22vh, 0) scale(1.44)",
           }}
         >
           <div className="inline-flex items-center gap-3.5 sm:gap-4">
@@ -117,22 +137,28 @@ export default function LandingPage() {
                 <span className="text-[#F1F5F9]">Vibe</span>
                 <span className="text-[#4ADE80]">Lens</span>
               </span>
-              <span className="text-[11px] sm:text-xs font-mono uppercase tracking-[0.2em] text-[#A3B3C6] block mt-1.5">
+              <span
+                className={`text-[11px] sm:text-xs font-mono uppercase text-[#A3B3C6] block mt-1.5 transition-all duration-[900ms] ease-out ${
+                  introSettled
+                    ? "tracking-[0.2em] opacity-100"
+                    : "tracking-[0.32em] opacity-90"
+                }`}
+              >
                 Decode · Analyze · Feel
               </span>
             </div>
           </div>
         </div>
 
-        {/* Main Hero Content + Glass Pill CTA (reveals smoothly as logo glides up) */}
-        <div
-          className={`w-full mt-7 sm:mt-9 space-y-8 transition-all duration-[950ms] delay-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            introSettled
-              ? "opacity-100 translate-y-0 pointer-events-auto"
-              : "opacity-0 translate-y-8 pointer-events-none"
-          }`}
-        >
-          <section className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#141B27] via-[#10151F] to-[#0B0F17] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_60px_-24px_rgba(0,0,0,0.85)] p-6 sm:p-8 lg:p-10">
+        {/* Main Hero Content + Glass Pill CTA (staggered cinematic reveal) */}
+        <div className="w-full mt-7 sm:mt-9 space-y-8">
+          <section
+            className={`relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#141B27] via-[#10151F] to-[#0B0F17] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_60px_-24px_rgba(0,0,0,0.85)] p-6 sm:p-8 lg:p-10 transition-all duration-[1050ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              introSettled
+                ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
+                : "opacity-0 translate-y-8 scale-[0.985] pointer-events-none"
+            }`}
+          >
             <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
               <div className="lg:col-span-7 space-y-4 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -228,8 +254,14 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* Big, Noticeable Glass-Pill Get Started Button (No Glow) */}
-          <div className="flex justify-center pt-1">
+          {/* Big, Noticeable Glass-Pill Get Started Button (staggered entrance, No Glow) */}
+          <div
+            className={`flex justify-center pt-1 transition-all duration-[950ms] delay-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              introSettled
+                ? "opacity-100 translate-y-0 pointer-events-auto"
+                : "opacity-0 translate-y-6 pointer-events-none"
+            }`}
+          >
             <button
               type="button"
               onClick={handleGetStarted}
