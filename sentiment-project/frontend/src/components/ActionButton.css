@@ -106,18 +106,15 @@ MIT License, Copyright (c) dexter-st
 .uiverse-gen-letter {
   position: relative;
   display: inline-block;
-  color: rgba(255, 240, 220, 0.78);
+  color: #ffffff;
+  opacity: 0.76;
   animation: uiverse-gen-letter-anim 2s ease-in-out infinite;
-  transition:
-    color var(--transition),
-    text-shadow var(--transition),
-    opacity var(--transition);
+  transition: opacity var(--transition);
 }
 
 @keyframes uiverse-gen-letter-anim {
   50% {
-    text-shadow: 0 0 4px rgba(255, 236, 203, 0.75);
-    color: #ffffff;
+    opacity: 1;
   }
 }
 

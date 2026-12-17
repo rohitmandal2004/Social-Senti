@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchMetrics, predictSingleComment } from "../api";
 import ActionButton from "../components/ActionButton";
@@ -267,6 +267,43 @@ function buildResultExplanation(result, cleanedTokens) {
   return parts.join(" ");
 }
 
+const PlatformCarousel = memo(function PlatformCarousel() {
+  return (
+    <div className="pt-1 platform-carousel-viewport">
+      <div className="platform-carousel-track">
+        {[0, 1].map((dupIdx) => (
+          <div
+            key={dupIdx}
+            aria-hidden={dupIdx === 1}
+            className={`flex items-center gap-2.5 pr-2.5 shrink-0 ${
+              dupIdx === 1 ? "platform-carousel-duplicate" : ""
+            }`}
+          >
+            {SUPPORTED_PLATFORMS.map((p) => (
+              <span
+                key={`${dupIdx}-${p.name}`}
+                className="glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs text-[#F1F5F9] shrink-0 select-none"
+              >
+                <PlatformLogo
+                  platform={p.name}
+                  className="w-5 h-5 shrink-0"
+                  idSuffix={`hero-${dupIdx}-${p.name}`}
+                />
+                <span className="font-medium">{p.name}</span>
+                {p.trained && (
+                  <span className="px-1.5 py-0.2 rounded-full bg-[#22C55E]/20 text-[10px] font-mono font-semibold text-[#4ADE80]">
+                    trained
+                  </span>
+                )}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+});
+
 export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
   const [text, setText] = useState("");
   const [selectedHint, setSelectedHint] = useState(null);
@@ -451,38 +488,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
               </p>
 
               {/* Moving Platform Logos Carousel */}
-              <div className="pt-1 platform-carousel-viewport">
-                <div className="platform-carousel-track">
-                  {[0, 1].map((dupIdx) => (
-                    <div
-                      key={dupIdx}
-                      aria-hidden={dupIdx === 1}
-                      className={`flex items-center gap-2.5 pr-2.5 shrink-0 ${
-                        dupIdx === 1 ? "platform-carousel-duplicate" : ""
-                      }`}
-                    >
-                      {SUPPORTED_PLATFORMS.map((p) => (
-                        <span
-                          key={`${dupIdx}-${p.name}`}
-                          className="glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs text-[#F1F5F9] shrink-0 select-none"
-                        >
-                          <PlatformLogo
-                            platform={p.name}
-                            className="w-5 h-5 shrink-0"
-                            idSuffix={`hero-${dupIdx}-${p.name}`}
-                          />
-                          <span className="font-medium">{p.name}</span>
-                          {p.trained && (
-                            <span className="px-1.5 py-0.2 rounded-full bg-[#22C55E]/20 text-[10px] font-mono font-semibold text-[#4ADE80]">
-                              trained
-                            </span>
-                          )}
-                        </span>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <PlatformCarousel />
             </div>
 
             {/* Compact Model Snapshot */}
