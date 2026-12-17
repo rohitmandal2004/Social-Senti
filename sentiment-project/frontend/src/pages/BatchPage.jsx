@@ -332,10 +332,6 @@ export default function BatchPage({ onApiStatusChange }) {
     <div className="space-y-6 sm:space-y-8 lg:space-y-10">
       {/* Floating Rounded Glassmorphic Hero */}
       <section className="glass-hero p-6 sm:p-8 lg:p-10">
-        <div
-          aria-hidden="true"
-          className="hero-dot-grid absolute inset-0 pointer-events-none opacity-65"
-        />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
           <div className="space-y-3">
             <span className="glass-pill inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono uppercase tracking-[0.08em] text-[#CBD5E1]">

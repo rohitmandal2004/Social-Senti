@@ -123,7 +123,7 @@ export default function PerformancePage({ onApiStatusChange }) {
       >
         <div className="editorial-card p-4 sm:p-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#38BDF8] animate-pulse shrink-0" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#38BDF8] shrink-0" />
             <p className="text-sm text-[#E2E8F0]">
               Starting analytics service. This can take a few seconds.
             </p>
@@ -285,10 +285,6 @@ export default function PerformancePage({ onApiStatusChange }) {
     <div className="space-y-6 sm:space-y-8 lg:space-y-10">
       {/* Floating Rounded Glassmorphic Hero */}
       <section className="glass-hero p-6 sm:p-8 lg:p-10">
-        <div
-          aria-hidden="true"
-          className="hero-dot-grid absolute inset-0 pointer-events-none opacity-65"
-        />
         <div className="relative z-10 space-y-3.5 sm:space-y-4">
           <span className="glass-pill inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono uppercase tracking-[0.08em] text-[#CBD5E1]">
             <span className="w-2 h-2 rounded-full bg-[#FFA97B] ring-2 ring-[#E00000]/45" />
