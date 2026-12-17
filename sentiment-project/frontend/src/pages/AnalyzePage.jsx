@@ -603,108 +603,43 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
             </div>
           </div>
 
-          {/* Above-the-Fold Quick Analyze Bar */}
-          <form
-            onSubmit={handleSubmit}
-            className="glass-well rounded-2xl p-3 sm:p-4 space-y-3 border border-white/10"
-          >
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-              <label htmlFor="hero-quick-input" className="sr-only">
-                Enter a social media comment to analyze
-              </label>
-              <div className="relative flex-1 flex items-center">
-                <input
-                  id="hero-quick-input"
-                  type="text"
-                  value={text}
-                  onChange={(e) => {
-                    setText(e.target.value);
-                    if (validationError) setValidationError("");
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape" && validationError) {
-                      setValidationError("");
-                    }
-                  }}
-                  placeholder="Paste or type any comment (English, Hinglish, Hindi) and press Enter..."
-                  className="w-full min-h-[44px] rounded-xl bg-[#11151D] border border-white/15 pl-4 pr-10 py-2.5 text-sm sm:text-base text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#38BDF8]"
-                />
-                {text.length > 0 && (
+          {/* Compact Quick Presets + Privacy Note */}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 pt-2 border-t border-white/10">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6] mr-1">
+                Quick Presets:
+              </span>
+              {EXAMPLE_GROUPS.map((grp) => {
+                const sample = grp.items[0];
+                const isActive = text.trim() === sample.text.trim();
+                return (
                   <button
+                    key={`hero-preset-${grp.platform}`}
                     type="button"
-                    aria-label="Clear comment input"
-                    onClick={() => {
-                      setText("");
-                      setSelectedHint(null);
-                      setValidationError("");
-                    }}
-                    className="absolute right-2 w-7 h-7 rounded-full flex items-center justify-center text-[#94A3B8] hover:text-white hover:bg-white/10 transition-colors"
+                    onClick={() => handleSelectExample(grp, sample)}
+                    className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-full text-xs font-medium border transition-colors ${
+                      isActive
+                        ? "bg-[#1E293B] text-white border-[#38BDF8]"
+                        : "bg-[#11151D] text-[#E2E8F0] border-white/15 hover:border-white/35 hover:text-white"
+                    }`}
                   >
-                    <svg
-                      className="w-3.5 h-3.5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M18 6 6 18M6 6l12 12"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    <PlatformLogo
+                      platform={grp.platform}
+                      className="w-4 h-4 shrink-0"
+                      idSuffix={`hero-preset-${grp.platform}`}
+                    />
+                    <span>{grp.platform}</span>
                   </button>
-                )}
-              </div>
-              <ActionButton
-                type="submit"
-                label="Analyze Comment"
-                activeLabel="Analyzing..."
-                isLoading={loading}
-                disabled={loading || overLimit || charCount === 0}
-                className="w-full sm:w-auto shrink-0"
-              />
+                );
+              })}
             </div>
 
-            {/* Compact Quick Presets + Privacy Note */}
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6] mr-1">
-                  Quick Presets:
-                </span>
-                {EXAMPLE_GROUPS.map((grp) => {
-                  const sample = grp.items[0];
-                  const isActive = text.trim() === sample.text.trim();
-                  return (
-                    <button
-                      key={`hero-preset-${grp.platform}`}
-                      type="button"
-                      onClick={() => handleSelectExample(grp, sample)}
-                      className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-full text-xs font-medium border transition-colors ${
-                        isActive
-                          ? "bg-[#1E293B] text-white border-[#38BDF8]"
-                          : "bg-[#11151D] text-[#E2E8F0] border-white/15 hover:border-white/35 hover:text-white"
-                      }`}
-                    >
-                      <PlatformLogo
-                        platform={grp.platform}
-                        className="w-4 h-4 shrink-0"
-                        idSuffix={`hero-preset-${grp.platform}`}
-                      />
-                      <span>{grp.platform}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <p className="text-xs text-[#A3B3C6]">
-                {apiHealthy === null
-                  ? "Starting analytics service — first request may take a few seconds."
-                  : "Your text is sent to the analysis service for classification."}
-              </p>
-            </div>
-          </form>
+            <p className="text-xs text-[#A3B3C6]">
+              {apiHealthy === null
+                ? "Starting analytics service — first request may take a few seconds."
+                : "Your text is sent to the analysis service for classification."}
+            </p>
+          </div>
         </div>
       </section>
 
