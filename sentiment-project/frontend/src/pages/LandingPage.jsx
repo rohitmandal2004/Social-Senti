@@ -65,7 +65,7 @@ export default function LandingPage() {
     if (introSettled) return undefined;
     const timer = window.setTimeout(() => {
       setIntroSettled(true);
-    }, 850);
+    }, 1150);
     return () => window.clearTimeout(timer);
   }, [introSettled]);
 
@@ -91,7 +91,7 @@ export default function LandingPage() {
     setFlippingOut(true);
     window.setTimeout(() => {
       navigate("/analyze", { state: { fromLandingFlip: true } });
-    }, 320);
+    }, 460);
   }
 
   return (
@@ -101,9 +101,9 @@ export default function LandingPage() {
       }`}
     >
       <div className="w-full max-w-[1260px] mx-auto flex flex-col items-center">
-        {/* Brand: Starts centered & large, then glides to top of page */}
+        {/* Brand: Starts centered & large, then glides smoothly to top of page */}
         <div
-          className="transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] flex justify-center"
+          className="transition-transform duration-[1050ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform flex justify-center"
           style={{
             transform: introSettled
               ? "translate3d(0, 0, 0) scale(1)"
@@ -124,12 +124,12 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* Main Hero Content + Glass Pill CTA (reveals after logo glides up) */}
+        {/* Main Hero Content + Glass Pill CTA (reveals smoothly as logo glides up) */}
         <div
-          className={`w-full mt-7 sm:mt-9 space-y-8 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`w-full mt-7 sm:mt-9 space-y-8 transition-all duration-[950ms] delay-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             introSettled
               ? "opacity-100 translate-y-0 pointer-events-auto"
-              : "opacity-0 translate-y-6 pointer-events-none"
+              : "opacity-0 translate-y-8 pointer-events-none"
           }`}
         >
           <section className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#141B27] via-[#10151F] to-[#0B0F17] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_60px_-24px_rgba(0,0,0,0.85)] p-6 sm:p-8 lg:p-10">

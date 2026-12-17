@@ -313,13 +313,13 @@
 .page-flip-exit {
   transform-origin: center center;
   backface-visibility: hidden;
-  animation: pageFlipOut 340ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+  animation: pageFlipOut 480ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .page-flip-enter {
   transform-origin: center center;
   backface-visibility: hidden;
-  animation: pageFlipIn 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pageFlipIn 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes shimmerSlide {
