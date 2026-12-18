@@ -1,24 +1,23 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
-const ROUTE_ORDER = {
-  "/": 0,
-  "/batch": 1,
-  "/performance": 2,
-  "/how-it-works": 3,
-};
+const ROUTE_ORIGINS = [
+  { prefix: "/analyze", mobileX: 16, desktopX: 36 },
+  { prefix: "/batch", mobileX: 38, desktopX: 48 },
+  { prefix: "/performance", mobileX: 62, desktopX: 60 },
+  { prefix: "/how-it-works", mobileX: 84, desktopX: 72 },
+];
 
-function getRouteIndex(pathname) {
-  if (pathname === "/") return 0;
-  for (const [prefix, idx] of Object.entries(ROUTE_ORDER)) {
-    if (prefix !== "/" && pathname.startsWith(prefix)) return idx;
+function getRouteOrigin(pathname) {
+  for (const route of ROUTE_ORIGINS) {
+    if (pathname.startsWith(route.prefix)) return route;
   }
-  return 0;
+  return ROUTE_ORIGINS[0];
 }
 
 /**
- * Directional GPU-composited page transition synchronized with the navbar tab order.
- * Slides smoothly from right-to-left when advancing tabs, and left-to-right when returning.
+ * macOS Dock window-open page transition:
+ * Blooms smoothly upward/outward from the selected dock tab position with a subtle spring settle.
  */
 export default function DropletPageTransition({ children }) {
   const location = useLocation();
@@ -28,11 +27,9 @@ export default function DropletPageTransition({ children }) {
   useEffect(() => {
     if (prevPathRef.current === location.pathname) return;
 
-    const prevIdx = getRouteIndex(prevPathRef.current);
-    const nextIdx = getRouteIndex(location.pathname);
     prevPathRef.current = location.pathname;
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "instant" });
 
     const wrapEl = pageWrapRef.current;
     if (!wrapEl) return;
@@ -41,26 +38,50 @@ export default function DropletPageTransition({ children }) {
       return;
     }
 
-    const offsetX = nextIdx >= prevIdx ? 18 : -18;
+    const isMobile = window.matchMedia?.("(max-width: 767px)").matches;
+    const origin = getRouteOrigin(location.pathname);
+    const originX = isMobile ? origin.mobileX : origin.desktopX;
+    const originY = isMobile
+      ? `${Math.round(window.innerHeight * 0.85)}px`
+      : "44px";
+    const startY = isMobile ? 44 : -22;
 
+    wrapEl.style.transformOrigin = `${originX}% ${originY}`;
     wrapEl.getAnimations?.().forEach((a) => a.cancel());
-    wrapEl.animate(
+
+    const anim = wrapEl.animate(
       [
         {
           opacity: 0,
-          transform: `translate3d(${offsetX}px, 4px, 0)`,
+          transform: `translate3d(0, ${startY}px, 0) scale(0.38, 0.3)`,
+          filter: "blur(6px)",
         },
         {
           opacity: 1,
-          transform: "translate3d(0, 0, 0)",
+          transform: "translate3d(0, -3px, 0) scale(1.012, 1.012)",
+          filter: "blur(0px)",
+          offset: 0.72,
+        },
+        {
+          opacity: 1,
+          transform: "translate3d(0, 0, 0) scale(1, 1)",
+          filter: "blur(0px)",
         },
       ],
       {
-        duration: 300,
+        duration: 460,
         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        fill: "both",
+        fill: "none",
       }
     );
+
+    anim.onfinish = () => {
+      if (wrapEl) wrapEl.style.transformOrigin = "";
+    };
+
+    return () => {
+      anim.cancel();
+    };
   }, [location.pathname]);
 
   return (
