@@ -221,7 +221,7 @@ export default function LandingPage() {
     const raf = requestAnimationFrame(() => setLogoVisible(true));
     const timer = window.setTimeout(() => {
       setIntroSettled(true);
-    }, 1300);
+    }, 1550);
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
@@ -285,7 +285,10 @@ export default function LandingPage() {
           }}
         >
           <div className="inline-flex items-center justify-center max-w-full">
-            <BrandLockup className="h-14 sm:h-20 lg:h-24 w-auto shrink-0 drop-shadow-md" />
+            <BrandLockup
+              className="h-14 sm:h-20 lg:h-24 w-auto shrink-0 drop-shadow-md"
+              animateIntro={!prefersReduced}
+            />
           </div>
         </div>
 
