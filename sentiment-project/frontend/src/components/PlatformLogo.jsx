@@ -222,7 +222,7 @@ export function BrandLockup({ className = "h-12 w-auto", animateIntro = false })
     }
 
     let rafId = 0;
-    const DURATION = 1550;
+    const DURATION = 2300;
     const START_X = 160;
     const END_X = 2;
     const startTime = performance.now();
