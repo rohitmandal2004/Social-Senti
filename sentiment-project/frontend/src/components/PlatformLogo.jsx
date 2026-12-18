@@ -39,7 +39,7 @@ export function BrandLogo({ className = "w-14 h-14" }) {
         </linearGradient>
 
         {/* 3D Cylindrical Brushed-Steel Handle (cross-axis gradient) */}
-        <linearGradient id={`${uid}-handle`} x1="38" y1="31" x2="31" y2="38" gradientUnits="userSpaceOnUse">
+        <linearGradient id={`${uid}-handle`} x1="40" y1="33" x2="33" y2="40" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#334155" />
           <stop offset="32%" stopColor="#E2E8F0" />
           <stop offset="52%" stopColor="#FFFFFF" />
@@ -89,9 +89,9 @@ export function BrandLogo({ className = "w-14 h-14" }) {
       <g filter={`url(#${uid}-shadow)`}>
         {/* 3D Handle Shadow + Metallic Barrel */}
         <path
-          d="M31 31L40.5 40.5"
-          stroke="url(#${uid}-handle)"
-          strokeWidth="5"
+          d="M31 31L42 42"
+          stroke={`url(#${uid}-handle)`}
+          strokeWidth="5.2"
           strokeLinecap="round"
         />
         {/* 3D Copper Collar Ring */}
