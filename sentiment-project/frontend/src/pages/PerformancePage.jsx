@@ -329,10 +329,10 @@ export default function PerformancePage({ onApiStatusChange }) {
 
       {/* Top KPI Cards with Accessible Tooltips */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        <div className="editorial-card card-crimson p-4 sm:p-5 border-t-[3px] border-t-[#FF1244]">
+        <div className="editorial-card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6]">
-              LSTM Test Accuracy
+            <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#94A3B8]">
+              Test Accuracy
             </p>
             <InfoTooltip
               label="Accuracy"
@@ -342,15 +342,15 @@ export default function PerformancePage({ onApiStatusChange }) {
           <p className="text-2xl sm:text-3xl font-mono font-semibold mt-1.5 text-[#F1F5F9]">
             {(metrics.accuracy * 100).toFixed(2)}%
           </p>
-          <p className="text-xs text-[#A3B3C6] mt-1">
+          <p className="text-xs text-[#94A3B8] mt-1">
             Majority class: {(metrics.majority_class_rate * 100).toFixed(1)}%
           </p>
         </div>
 
-        <div className="editorial-card card-sage p-4 sm:p-5 border-t-[3px] border-t-[#58B922]">
+        <div className="editorial-card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6]">
-              LSTM Macro F1
+            <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#94A3B8]">
+              Macro F1
             </p>
             <InfoTooltip
               label="Macro F1"
@@ -360,32 +360,40 @@ export default function PerformancePage({ onApiStatusChange }) {
           <p className="text-2xl sm:text-3xl font-mono font-semibold mt-1.5 text-[#F1F5F9]">
             {metrics.macro_f1.toFixed(4)}
           </p>
-          <p className="text-xs text-[#A3B3C6] mt-1">
+          <p className="text-xs text-[#94A3B8] mt-1">
             Weighted F1: {metrics.weighted_f1.toFixed(4)}
           </p>
         </div>
 
-        <div className="editorial-card card-peach p-4 sm:p-5 border-t-[3px] border-t-[#E6824C]">
+        <div className="editorial-card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6]">
-              Cleaned Dataset
+            <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#94A3B8]">
+              {typeof metrics.ece === "number" ? "Calibration (ECE)" : "Cleaned Dataset"}
             </p>
             <InfoTooltip
-              label="Corpus Size"
-              text="Total deduplicated comments remaining after NLTK cleaning across all trained platforms."
+              label={typeof metrics.ece === "number" ? "Expected Calibration Error" : "Corpus Size"}
+              text={
+                typeof metrics.ece === "number"
+                  ? "Measures how closely predicted confidence matches empirical test accuracy (lower is better)."
+                  : "Total deduplicated comments remaining after NLTK cleaning across all trained platforms."
+              }
             />
           </div>
           <p className="text-2xl sm:text-3xl font-mono font-semibold mt-1.5 text-[#F1F5F9]">
-            {metrics.rows_after_cleaning?.toLocaleString()}
+            {typeof metrics.ece === "number"
+              ? metrics.ece.toFixed(4)
+              : metrics.rows_after_cleaning?.toLocaleString()}
           </p>
-          <p className="text-xs text-[#A3B3C6] mt-1">
-            From {metrics.rows_before_cleaning?.toLocaleString()} combined rows
+          <p className="text-xs text-[#94A3B8] mt-1">
+            {typeof metrics.brier_score === "number"
+              ? `Brier: ${metrics.brier_score.toFixed(4)} · ${metrics.rows_after_cleaning?.toLocaleString()} rows`
+              : `From ${metrics.rows_before_cleaning?.toLocaleString()} combined rows`}
           </p>
         </div>
 
-        <div className="editorial-card card-amber p-4 sm:p-5 border-t-[3px] border-t-[#38BDF8]">
+        <div className="editorial-card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6]">
+            <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#94A3B8]">
               Train / Val / Test
             </p>
             <InfoTooltip
@@ -398,43 +406,22 @@ export default function PerformancePage({ onApiStatusChange }) {
             {metrics.splits?.val?.toLocaleString()} /{" "}
             {metrics.splits?.test?.toLocaleString()}
           </p>
-          <p className="text-xs text-[#A3B3C6] mt-1">
+          <p className="text-xs text-[#94A3B8] mt-1">
             MAXLEN={metrics.maxlen} · Vocab={metrics.vocab_size?.toLocaleString()}
           </p>
         </div>
       </section>
 
-      {/* Benchmark Comparison Context Note */}
-      <div className="editorial-card px-4 sm:px-5 py-3.5 flex items-start gap-3 text-xs sm:text-sm text-[#E2E8F0]">
-        <span className="w-2 h-2 rounded-full bg-[#38BDF8] mt-1.5 shrink-0" />
-        <p className="leading-relaxed">
-          <span className="font-semibold text-white">Benchmark note:</span>{" "}
-          Accuracy varies by dataset and language. The sequence model is retained for multilingual and contextual analysis; TF-IDF is shown as a benchmark.
-        </p>
-      </div>
-
       {/* Dataset Composition + Confusion Matrix Heatmap */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
         <section className="lg:col-span-6 editorial-card p-4 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 className="font-bold tracking-tight text-2xl text-[#F1F5F9]">
-                Dataset Composition (Platform &times; Label)
-              </h2>
-              <p className="text-xs text-[#94A3B8]">
-                Cleaned comment distribution across included platforms
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {compositionData.map((d) => (
-                <PlatformChip
-                  key={d.platform}
-                  platform={d.platform}
-                  idSuffix={`comp-${d.platform}`}
-                  className="!py-0.5 !px-2 !text-[11px]"
-                />
-              ))}
-            </div>
+          <div>
+            <h2 className="font-bold tracking-tight text-2xl text-[#F1F5F9]">
+              Dataset Composition (Platform &times; Label)
+            </h2>
+            <p className="text-xs text-[#94A3B8]">
+              Cleaned comment distribution across included platforms
+            </p>
           </div>
 
           <div className="h-64 sm:h-72">
@@ -605,126 +592,20 @@ export default function PerformancePage({ onApiStatusChange }) {
         </section>
       </div>
 
-      {/* LSTM vs TF-IDF Baseline */}
-      <section className="editorial-card overflow-hidden">
-        <div className="p-4 sm:p-6 border-b border-slate-700/60 space-y-1">
-          <h2 className="font-bold tracking-tight text-2xl text-[#F1F5F9]">
-            LSTM vs. TF-IDF + Logistic Regression Baseline
-          </h2>
-          <p className="text-xs text-[#94A3B8]">
-            Evaluated on the exact same stratified train/test split (
-            {metrics.splits?.test?.toLocaleString()} test comments).
-            {baselineWins
-              ? " Notice that the 30k-feature 1–2 gram TF-IDF linear baseline slightly edges out the 20k-unigram single-layer LSTM on short social posts."
-              : ""}
-          </p>
-        </div>
-
-        {/* Mobile Stack (< 768px) */}
-        <div className="md:hidden divide-y divide-[#FFA97B]/35">
-          {modelComparisonRows.map((m) => (
-            <div key={m.key} className="p-4 space-y-3">
-              <div className="flex items-center gap-2 font-medium text-sm text-[#F1F5F9]">
-                {m.logo}
-                <span>{m.name}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 font-mono text-xs">
-                <div className="glass-well rounded-xl p-2.5">
-                  <span className="block text-[10px] uppercase text-[#94A3B8]">
-                    Accuracy
-                  </span>
-                  <span className="font-semibold text-[#F1F5F9]">
-                    {(m.accuracy * 100).toFixed(2)}%
-                  </span>
-                </div>
-                <div className="glass-well rounded-xl p-2.5">
-                  <span className="block text-[10px] uppercase text-[#94A3B8]">
-                    Macro F1
-                  </span>
-                  <span className="font-semibold text-[#F1F5F9]">
-                    {m.macro_f1.toFixed(4)}
-                  </span>
-                </div>
-                <div className="glass-well rounded-xl p-2.5">
-                  <span className="block text-[10px] uppercase text-[#94A3B8]">
-                    Weighted F1
-                  </span>
-                  <span className="font-semibold text-[#F1F5F9]">
-                    {m.weighted_f1.toFixed(4)}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center justify-between text-xs font-mono text-[#94A3B8]">
-                <span>Neg F1: {m.per_class?.Negative?.f1?.toFixed(4)}</span>
-                <span>Neu F1: {m.per_class?.Neutral?.f1?.toFixed(4)}</span>
-                <span>Pos F1: {m.per_class?.Positive?.f1?.toFixed(4)}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Tablet & Desktop Table (768px+) */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs lg:text-sm">
-            <thead className="bg-[#1E293B]/75 border-b border-slate-700/60 font-mono text-[11px] uppercase tracking-[0.05em] text-[#94A3B8]">
-              <tr>
-                <th className="py-3 px-5">Model</th>
-                <th className="py-3 px-4 text-right">Accuracy</th>
-                <th className="py-3 px-4 text-right">Macro F1</th>
-                <th className="py-3 px-4 text-right">Weighted F1</th>
-                <th className="py-3 px-4 text-right">Neg F1</th>
-                <th className="py-3 px-4 text-right">Neu F1</th>
-                <th className="py-3 px-5 text-right">Pos F1</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#FFA97B]/30 font-mono text-xs text-[#F1F5F9]">
-              {modelComparisonRows.map((m) => (
-                <tr key={m.key}>
-                  <td className="py-3.5 px-5 font-sans font-medium text-sm">
-                    <div className="flex items-center gap-2">
-                      {m.logo}
-                      <span>{m.name}</span>
-                    </div>
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    {(m.accuracy * 100).toFixed(2)}%
-                  </td>
-                  <td className="py-3.5 px-4 text-right font-semibold">
-                    {m.macro_f1.toFixed(4)}
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    {m.weighted_f1.toFixed(4)}
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    {m.per_class?.Negative?.f1?.toFixed(4)}
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    {m.per_class?.Neutral?.f1?.toFixed(4)}
-                  </td>
-                  <td className="py-3.5 px-5 text-right">
-                    {m.per_class?.Positive?.f1?.toFixed(4)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* Multi-Model Benchmark & Calibration (v2.0.0) */}
-      {Array.isArray(metrics.model_comparison) && metrics.model_comparison.length > 0 && (
+      {/* Multi-Model Benchmark & Calibration */}
+      {Array.isArray(metrics.model_comparison) && metrics.model_comparison.length > 0 ? (
         <section className="editorial-card overflow-hidden">
           <div className="p-4 sm:p-6 border-b border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-bold tracking-tight text-2xl text-[#F1F5F9]">
-                Multi-Model Benchmark &amp; Calibration ({metrics.model_version || "v2.0.0"})
+                Model Benchmark &amp; Calibration ({metrics.model_version || "v2.0.0"})
               </h2>
               <p className="text-xs text-[#94A3B8] mt-1">
-                Identical stratified test split ({metrics.splits?.test?.toLocaleString()} comments). ECE &amp; Brier Score measure probability calibration quality.
+                Evaluated on the same stratified test split ({metrics.splits?.test?.toLocaleString()} comments). Lower ECE and Brier indicate better probability calibration.
               </p>
             </div>
             {typeof metrics.ece === "number" && (
-              <span className="px-3 py-1 rounded-full bg-[#22C55E]/15 border border-[#22C55E]/30 text-xs font-mono text-[#4ADE80]">
+              <span className="px-2.5 py-1 rounded-md bg-white/[0.06] border border-white/10 text-xs font-mono text-[#E2E8F0]">
                 Champion ECE: {metrics.ece.toFixed(4)}
               </span>
             )}
@@ -786,6 +667,40 @@ export default function PerformancePage({ onApiStatusChange }) {
             />
           </div>
         </section>
+      ) : (
+        <section className="editorial-card overflow-hidden">
+          <div className="p-4 sm:p-6 border-b border-slate-700/60 space-y-1">
+            <h2 className="font-bold tracking-tight text-2xl text-[#F1F5F9]">
+              LSTM vs. TF-IDF + Logistic Regression Baseline
+            </h2>
+            <p className="text-xs text-[#94A3B8]">
+              Evaluated on the exact same stratified train/test split (
+              {metrics.splits?.test?.toLocaleString()} test comments).
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs lg:text-sm">
+              <thead className="bg-[#1E293B]/75 border-b border-slate-700/60 font-mono text-[11px] uppercase tracking-[0.05em] text-[#94A3B8]">
+                <tr>
+                  <th className="py-3 px-5">Model</th>
+                  <th className="py-3 px-4 text-right">Accuracy</th>
+                  <th className="py-3 px-4 text-right">Macro F1</th>
+                  <th className="py-3 px-4 text-right">Weighted F1</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-700/40 font-mono text-xs text-[#F1F5F9]">
+                {modelComparisonRows.map((m) => (
+                  <tr key={m.key}>
+                    <td className="py-3.5 px-5 font-sans font-medium text-sm">{m.name}</td>
+                    <td className="py-3.5 px-4 text-right">{(m.accuracy * 100).toFixed(2)}%</td>
+                    <td className="py-3.5 px-4 text-right font-semibold">{m.macro_f1.toFixed(4)}</td>
+                    <td className="py-3.5 px-4 text-right">{m.weighted_f1.toFixed(4)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
 
       {/* Per-Class & Per-Platform Tables */}
@@ -793,7 +708,7 @@ export default function PerformancePage({ onApiStatusChange }) {
         <section className="editorial-card overflow-hidden">
           <div className="p-4 sm:p-5 border-b border-slate-700/60 flex items-center justify-between">
             <h2 className="font-bold tracking-tight text-2xl text-[#F1F5F9]">
-              LSTM Per-Class Metrics
+              Per-Class Metrics
             </h2>
             <TensorFlowLogo className="w-5 h-5" />
           </div>
