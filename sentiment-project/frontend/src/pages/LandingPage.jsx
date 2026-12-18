@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchMetrics } from "../api";
-import { BrandLogo, PlatformLogo, TensorFlowLogo } from "../components/PlatformLogo";
+import { BrandLockup, PlatformLogo, TensorFlowLogo } from "../components/PlatformLogo";
 
 const SUPPORTED_PLATFORMS = [
   { name: "YouTube", trained: true },
@@ -284,23 +284,8 @@ export default function LandingPage() {
               : `translate3d(0, 25vh, 0) scale(${isMobile ? 1.1 : 1.38})`,
           }}
         >
-          <div className="inline-flex items-center gap-3 sm:gap-5 max-w-full">
-            <BrandLogo className="w-[56px] h-[56px] sm:w-20 sm:h-20 lg:w-24 lg:h-24 shrink-0 drop-shadow-md" />
-            <div className="text-left min-w-0">
-              <span className="text-[27px] sm:text-4xl lg:text-5xl font-bold tracking-tight block leading-none">
-                <span className="text-[#F1F5F9]">Vibe</span>
-                <span className="text-[#4ADE80]">Lens</span>
-              </span>
-              <span
-                className={`text-[10px] sm:text-xs lg:text-sm font-mono uppercase text-[#A3B3C6] block mt-1 sm:mt-2 transition-all duration-[900ms] ease-out ${
-                  introSettled
-                    ? "tracking-[0.12em] sm:tracking-[0.2em] opacity-100"
-                    : "tracking-[0.14em] sm:tracking-[0.3em] opacity-90"
-                }`}
-              >
-                Decode · Analyze · Feel
-              </span>
-            </div>
+          <div className="inline-flex items-center justify-center max-w-full">
+            <BrandLockup className="h-12 sm:h-16 lg:h-20 w-auto shrink-0 drop-shadow-md" />
           </div>
         </div>
 

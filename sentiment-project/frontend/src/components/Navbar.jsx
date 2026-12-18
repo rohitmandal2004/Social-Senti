@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import GooeyNav from "./GooeyNav";
-import { BrandLogo } from "./PlatformLogo";
+import { BrandLockup } from "./PlatformLogo";
 
 const NAV_ITEMS = [
   {
@@ -134,16 +134,7 @@ export default function Navbar({ apiHealthy }) {
               to="/"
               className="flex items-center gap-3 text-[#F1F5F9] min-w-0 py-1 md:py-0 rounded-xl focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
             >
-              <BrandLogo className="w-16 h-16 md:w-16 md:h-16 lg:w-[72px] lg:h-[72px] shrink-0 drop-shadow-sm" />
-              <div className="truncate text-left">
-                <span className="text-[30px] md:text-2xl lg:text-[28px] font-bold tracking-tight block leading-none truncate">
-                  <span className="text-[#F1F5F9]">Vibe</span>
-                  <span className="text-[#4ADE80]">Lens</span>
-                </span>
-                <span className="text-xs md:text-[11px] lg:text-xs font-mono uppercase tracking-[0.16em] text-[#A3B3C6] block mt-1 truncate">
-                  Decode · Analyze · Feel
-                </span>
-              </div>
+              <BrandLockup className="h-12 md:h-12 lg:h-[54px] w-auto shrink-0 drop-shadow-sm" />
             </NavLink>
 
             {/* Tablet & Desktop Navigation: React Bits WebGL2 GooeyNav (md: 768px+) */}

@@ -4,88 +4,85 @@ import { useId } from "react";
  * Official vector brand marks for social media platforms and ML/web stack technologies.
  */
 
-export function BrandLogo({ className = "w-14 h-14" }) {
-  const uid = useId().replace(/:/g, "");
-
+function BrandIconDefs({ uid, children }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 46 46"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-label="VibeLens Logo"
-    >
-      <defs>
-        {/* 3D Convex Optical Glass Dome */}
-        <radialGradient id={`${uid}-glass`} cx="34%" cy="28%" r="72%">
-          <stop offset="0%" stopColor="#2A3A52" />
-          <stop offset="38%" stopColor="#141C2B" />
-          <stop offset="78%" stopColor="#0A0F18" />
-          <stop offset="100%" stopColor="#05080E" />
-        </radialGradient>
+    <defs>
+      {/* 3D Convex Optical Glass Dome */}
+      <radialGradient id={`${uid}-glass`} cx="34%" cy="28%" r="72%">
+        <stop offset="0%" stopColor="#2A3A52" />
+        <stop offset="38%" stopColor="#141C2B" />
+        <stop offset="78%" stopColor="#0A0F18" />
+        <stop offset="100%" stopColor="#05080E" />
+      </radialGradient>
 
-        {/* Glossy Glass Reflection Crescent */}
-        <linearGradient id={`${uid}-sheen`} x1="10" y1="8" x2="26" y2="24" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.48" />
-          <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.10" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-        </linearGradient>
+      {/* Glossy Glass Reflection Crescent */}
+      <linearGradient id={`${uid}-sheen`} x1="10" y1="8" x2="26" y2="24" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.48" />
+        <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.10" />
+        <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+      </linearGradient>
 
-        {/* 3D Gunmetal Bezel Rim */}
-        <linearGradient id={`${uid}-bezel`} x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#64748B" />
-          <stop offset="45%" stopColor="#1E293B" />
-          <stop offset="100%" stopColor="#090D16" />
-        </linearGradient>
+      {/* 3D Gunmetal Bezel Rim */}
+      <linearGradient id={`${uid}-bezel`} x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#64748B" />
+        <stop offset="45%" stopColor="#1E293B" />
+        <stop offset="100%" stopColor="#090D16" />
+      </linearGradient>
 
-        {/* 3D Cylindrical Brushed-Steel Handle (cross-axis gradient) */}
-        <linearGradient id={`${uid}-handle`} x1="40" y1="33" x2="33" y2="40" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#334155" />
-          <stop offset="32%" stopColor="#E2E8F0" />
-          <stop offset="52%" stopColor="#FFFFFF" />
-          <stop offset="75%" stopColor="#64748B" />
-          <stop offset="100%" stopColor="#1E293B" />
-        </linearGradient>
+      {/* 3D Cylindrical Brushed-Steel Handle (cross-axis gradient) */}
+      <linearGradient id={`${uid}-handle`} x1="40" y1="33" x2="33" y2="40" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#334155" />
+        <stop offset="32%" stopColor="#E2E8F0" />
+        <stop offset="52%" stopColor="#FFFFFF" />
+        <stop offset="75%" stopColor="#64748B" />
+        <stop offset="100%" stopColor="#1E293B" />
+      </linearGradient>
 
-        {/* 3D Copper/Amber Collar */}
-        <linearGradient id={`${uid}-collar`} x1="34" y1="28" x2="28" y2="34" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#9A3412" />
-          <stop offset="42%" stopColor="#FED7AA" />
-          <stop offset="75%" stopColor="#EA580C" />
-          <stop offset="100%" stopColor="#431407" />
-        </linearGradient>
+      {/* 3D Copper/Amber Collar */}
+      <linearGradient id={`${uid}-collar`} x1="34" y1="28" x2="28" y2="34" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#9A3412" />
+        <stop offset="42%" stopColor="#FED7AA" />
+        <stop offset="75%" stopColor="#EA580C" />
+        <stop offset="100%" stopColor="#431407" />
+      </linearGradient>
 
-        {/* 3D Sentiment Spectrum Gradients */}
-        <linearGradient id={`${uid}-pos`} x1="7" y1="8" x2="32" y2="12" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#22C55E" />
-          <stop offset="50%" stopColor="#86EFAC" />
-          <stop offset="100%" stopColor="#16A34A" />
-        </linearGradient>
-        <linearGradient id={`${uid}-neu`} x1="34" y1="14" x2="28" y2="32" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FDE68A" />
-          <stop offset="50%" stopColor="#F59E0B" />
-          <stop offset="100%" stopColor="#B45309" />
-        </linearGradient>
-        <linearGradient id={`${uid}-neg`} x1="24" y1="35" x2="6" y2="14" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#9F1239" />
-          <stop offset="50%" stopColor="#FF1244" />
-          <stop offset="100%" stopColor="#FB7185" />
-        </linearGradient>
+      {/* 3D Sentiment Spectrum Gradients */}
+      <linearGradient id={`${uid}-pos`} x1="7" y1="8" x2="32" y2="12" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#22C55E" />
+        <stop offset="50%" stopColor="#86EFAC" />
+        <stop offset="100%" stopColor="#16A34A" />
+      </linearGradient>
+      <linearGradient id={`${uid}-neu`} x1="34" y1="14" x2="28" y2="32" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#FDE68A" />
+        <stop offset="50%" stopColor="#F59E0B" />
+        <stop offset="100%" stopColor="#B45309" />
+      </linearGradient>
+      <linearGradient id={`${uid}-neg`} x1="24" y1="35" x2="6" y2="14" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#9F1239" />
+        <stop offset="50%" stopColor="#FF1244" />
+        <stop offset="100%" stopColor="#FB7185" />
+      </linearGradient>
 
-        {/* 3D Glossy Crimson Sphere */}
-        <radialGradient id={`${uid}-sphere`} cx="35%" cy="30%" r="65%">
-          <stop offset="0%" stopColor="#FFE4E9" />
-          <stop offset="30%" stopColor="#FF335F" />
-          <stop offset="75%" stopColor="#D90429" />
-          <stop offset="100%" stopColor="#6B0214" />
-        </radialGradient>
+      {/* 3D Glossy Crimson Sphere */}
+      <radialGradient id={`${uid}-sphere`} cx="35%" cy="30%" r="65%">
+        <stop offset="0%" stopColor="#FFE4E9" />
+        <stop offset="30%" stopColor="#FF335F" />
+        <stop offset="75%" stopColor="#D90429" />
+        <stop offset="100%" stopColor="#6B0214" />
+      </radialGradient>
 
-        {/* Soft Cast Shadow */}
-        <filter id={`${uid}-shadow`} x="-20%" y="-20%" width="145%" height="145%">
-          <feDropShadow dx="0" dy="1.8" stdDeviation="1.4" floodColor="#000000" floodOpacity="0.6" />
-        </filter>
-      </defs>
+      {/* Soft Cast Shadow */}
+      <filter id={`${uid}-shadow`} x="-20%" y="-20%" width="145%" height="145%">
+        <feDropShadow dx="0" dy="1.8" stdDeviation="1.4" floodColor="#000000" floodOpacity="0.6" />
+      </filter>
+      {children}
+    </defs>
+  );
+}
 
+function BrandIconMark({ uid }) {
+  return (
+    <>
       <g filter={`url(#${uid}-shadow)`}>
         {/* 3D Handle Shadow + Metallic Barrel */}
         <path
@@ -126,7 +123,6 @@ export function BrandLogo({ className = "w-14 h-14" }) {
       </g>
 
       {/* 3D Raised Sentiment Spectrum Inlays */}
-      {/* Dark groove beneath arcs */}
       <circle
         cx="20"
         cy="20"
@@ -135,21 +131,18 @@ export function BrandLogo({ className = "w-14 h-14" }) {
         strokeOpacity="0.75"
         strokeWidth="3.6"
       />
-      {/* Positive Arc (Top) */}
       <path
         d="M8.8 11.4A14.3 14.3 0 0 1 31.2 11.4"
         stroke={`url(#${uid}-pos)`}
         strokeWidth="3.1"
         strokeLinecap="round"
       />
-      {/* Neutral Arc (Right) */}
       <path
         d="M33.3 14.8A14.3 14.3 0 0 1 28.5 31.3"
         stroke={`url(#${uid}-neu)`}
         strokeWidth="3.1"
         strokeLinecap="round"
       />
-      {/* Negative Arc (Left & Bottom-Left) */}
       <path
         d="M24.2 33.7A14.3 14.3 0 0 1 6.7 14.8"
         stroke={`url(#${uid}-neg)`}
@@ -190,6 +183,75 @@ export function BrandLogo({ className = "w-14 h-14" }) {
       {/* 3D Glossy Crimson Sphere at V Apex */}
       <circle cx="20" cy="26.8" r="2.4" fill="#000000" fillOpacity="0.45" />
       <circle cx="20" cy="26.2" r="2.4" fill={`url(#${uid}-sphere)`} />
+    </>
+  );
+}
+
+export function BrandLogo({ className = "w-14 h-14" }) {
+  const uid = useId().replace(/:/g, "");
+
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 46 46"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-label="VibeLens Logo"
+    >
+      <BrandIconDefs uid={uid} />
+      <BrandIconMark uid={uid} />
+    </svg>
+  );
+}
+
+export function BrandLockup({ className = "h-12 w-auto" }) {
+  const uid = useId().replace(/:/g, "");
+
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 212 50"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      aria-label="VibeLens"
+    >
+      <BrandIconDefs uid={uid}>
+        <linearGradient id={`${uid}-word-vibe`} x1="0" y1="8" x2="0" y2="34" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="65%" stopColor="#E2E8F0" />
+          <stop offset="100%" stopColor="#94A3B8" />
+        </linearGradient>
+        <linearGradient id={`${uid}-word-lens`} x1="0" y1="8" x2="0" y2="34" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#A7F3D0" />
+          <stop offset="50%" stopColor="#4ADE80" />
+          <stop offset="100%" stopColor="#16A34A" />
+        </linearGradient>
+      </BrandIconDefs>
+
+      <g transform="translate(2, 2)">
+        <BrandIconMark uid={uid} />
+      </g>
+
+      {/* Integrated Wordmark */}
+      <text
+        x="55"
+        y="31"
+        fontFamily="'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif"
+        fontSize="28"
+        fontWeight="700"
+        letterSpacing="-0.8"
+      >
+        <tspan fill={`url(#${uid}-word-vibe)`}>Vibe</tspan>
+        <tspan fill={`url(#${uid}-word-lens)`}>Lens</tspan>
+      </text>
+
+      {/* Precision 3-Class Optical Spectrum Rule */}
+      <g opacity="0.9">
+        <rect x="56" y="38" width="54" height="2" rx="1" fill={`url(#${uid}-pos)`} />
+        <rect x="114" y="38" width="24" height="2" rx="1" fill={`url(#${uid}-neu)`} />
+        <rect x="142" y="38" width="38" height="2" rx="1" fill={`url(#${uid}-neg)`} />
+      </g>
     </svg>
   );
 }
