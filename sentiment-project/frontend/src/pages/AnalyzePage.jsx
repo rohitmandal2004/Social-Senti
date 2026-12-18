@@ -296,7 +296,6 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
   const [resultTab, setResultTab] = useState("explain");
   const [activeProbClass, setActiveProbClass] = useState(null);
   const [feedbackState, setFeedbackState] = useState({ status: "idle", message: "", vote: null });
-  const [isSpeaking, setIsSpeaking] = useState(false);
   const [activeExamplePlatform, setActiveExamplePlatform] = useState(
     EXAMPLE_GROUPS[0].platform
   );
@@ -371,23 +370,6 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
         message: err?.message || "Could not save feedback right now.",
       });
     }
-  }
-
-  function handleReadAloud() {
-    if (typeof window === "undefined" || !("speechSynthesis" in window) || !result) return;
-    if (isSpeaking) {
-      window.speechSynthesis.cancel();
-      setIsSpeaking(false);
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(
-      `${result.label} sentiment, ${Math.round(result.confidence * 100)} percent confidence.`
-    );
-    utter.onend = () => setIsSpeaking(false);
-    utter.onerror = () => setIsSpeaking(false);
-    setIsSpeaking(true);
-    window.speechSynthesis.speak(utter);
   }
 
   function handleCopy(value, key) {
@@ -1136,33 +1118,6 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
               <div className="pt-2 border-t border-white/10 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1">
-                    {/* Copy */}
-                    <button
-                      type="button"
-                      title="Copy result"
-                      aria-label="Copy result"
-                      onClick={() =>
-                        handleCopy(
-                          `${result.label} (${(
-                            result.confidence * 100
-                          ).toFixed(1)}%) | ${result.language || ""} | cleaned: ${result.cleaned_text}`,
-                          "bar-copy"
-                        )
-                      }
-                      className="p-2 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/[0.06] transition-colors"
-                    >
-                      {copiedKey === "bar-copy" ? (
-                        <svg className="w-[18px] h-[18px] text-[#4ADE80]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      ) : (
-                        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                        </svg>
-                      )}
-                    </button>
-
                     {/* Thumbs Up */}
                     <button
                       type="button"
@@ -1204,25 +1159,6 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                       <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M17 14V2" />
                         <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" />
-                      </svg>
-                    </button>
-
-                    {/* Read Aloud */}
-                    <button
-                      type="button"
-                      title={isSpeaking ? "Stop reading" : "Read aloud"}
-                      aria-label={isSpeaking ? "Stop reading" : "Read aloud"}
-                      onClick={handleReadAloud}
-                      className={`p-2 rounded-lg transition-colors ${
-                        isSpeaking
-                          ? "text-[#38BDF8] bg-[#38BDF8]/10"
-                          : "text-[#94A3B8] hover:text-white hover:bg-white/[0.06]"
-                      }`}
-                    >
-                      <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
                       </svg>
                     </button>
 
