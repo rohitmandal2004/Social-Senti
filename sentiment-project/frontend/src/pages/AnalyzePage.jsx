@@ -293,7 +293,8 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
   const [validationError, setValidationError] = useState("");
   const [backendDownMsg, setBackendDownMsg] = useState("");
   const [latencyMs, setLatencyMs] = useState(null);
-  const [showTechDetails, setShowTechDetails] = useState(false);
+  const [resultTab, setResultTab] = useState("explain");
+  const [activeProbClass, setActiveProbClass] = useState(null);
   const [activeExamplePlatform, setActiveExamplePlatform] = useState(
     EXAMPLE_GROUPS[0].platform
   );
@@ -732,13 +733,18 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
             <div className="space-y-4 animate-fade-up">
               <div className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14]/75 border border-white/5 px-4 py-3.5">
                 <div className="space-y-2 min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <p className="text-[11px] font-mono uppercase tracking-[0.07em] text-[#94A3B8]">
-                      LSTM Prediction
+                      Calibrated Prediction
                     </p>
                     {latencyMs !== null && (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#22C55E]/15 text-[#4ADE80] border border-[#22C55E]/35">
                         {latencyMs} ms
+                      </span>
+                    )}
+                    {result.model_version && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#38BDF8]/10 border border-[#38BDF8]/25 text-[10px] font-mono text-[#38BDF8]">
+                        {result.model_version}
                       </span>
                     )}
                   </div>
@@ -754,11 +760,6 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                     {result.language && (
                       <span className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-mono text-[#CBD5E1]">
                         {result.language}
-                      </span>
-                    )}
-                    {result.model_version && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#38BDF8]/10 border border-[#38BDF8]/25 text-[11px] font-mono text-[#38BDF8]">
-                        {result.model_version}
                       </span>
                     )}
                   </div>
@@ -787,11 +788,15 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                 </div>
               )}
 
-              <div className="space-y-2.5">
+              {/* Interactive Probability Bars */}
+              <div className="space-y-2">
                 {["Positive", "Neutral", "Negative"].map((cls) => {
                   const prob = result.probabilities?.[cls] ?? 0;
+                  const baseProb = result.baseline?.probabilities?.[cls];
                   const pct = (prob * 100).toFixed(1);
                   const isWinner = result.label === cls;
+                  const isFocused = activeProbClass === cls;
+                  const isDimmed = activeProbClass !== null && !isFocused;
                   const barGradient =
                     cls === "Positive"
                       ? "bg-gradient-to-r from-[#16A34A] to-[#4ADE80]"
@@ -799,8 +804,21 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                       ? "bg-gradient-to-r from-[#E11D48] to-[#FF4D6D]"
                       : "bg-gradient-to-r from-[#D97706] to-[#FBBF24]";
                   return (
-                    <div key={cls} className="space-y-1">
-                      <div className="flex justify-between text-xs">
+                    <button
+                      key={cls}
+                      type="button"
+                      onMouseEnter={() => setActiveProbClass(cls)}
+                      onMouseLeave={() => setActiveProbClass(null)}
+                      onClick={() =>
+                        setActiveProbClass((prev) => (prev === cls ? null : cls))
+                      }
+                      className={`w-full text-left rounded-xl px-2.5 py-1.5 transition-all duration-200 ${
+                        isFocused
+                          ? "bg-white/[0.06] ring-1 ring-white/15"
+                          : "hover:bg-white/[0.03]"
+                      } ${isDimmed ? "opacity-55" : "opacity-100"}`}
+                    >
+                      <div className="flex justify-between items-center text-xs mb-1">
                         <span
                           className={
                             isWinner
@@ -810,14 +828,21 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                         >
                           {cls}
                         </span>
-                        <span
-                          className={`font-mono ${
-                            isWinner
-                              ? "font-semibold text-white"
-                              : "text-[#94A3B8]"
-                          }`}
-                        >
-                          {pct}%
+                        <span className="flex items-center gap-2 font-mono">
+                          {isFocused && typeof baseProb === "number" && (
+                            <span className="text-[10px] text-[#94A3B8]">
+                              base {(baseProb * 100).toFixed(1)}%
+                            </span>
+                          )}
+                          <span
+                            className={
+                              isWinner
+                                ? "font-semibold text-white"
+                                : "text-[#94A3B8]"
+                            }
+                          >
+                            {pct}%
+                          </span>
                         </span>
                       </div>
                       <div className="h-2.5 w-full rounded-full bg-[#090C10] border border-white/5 overflow-hidden">
@@ -828,171 +853,222 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                           }}
                         />
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
 
-              {result.baseline && (
-                <div className="glass-well rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2">
-                    <PythonLogo className="w-5 h-5 shrink-0" />
-                    <div>
-                      <span className="block text-[10px] font-mono uppercase tracking-[0.06em] text-[#94A3B8]">
-                        TF-IDF Baseline
-                      </span>
-                      <span className="text-[11px] font-medium text-[#F1F5F9]">
-                        {result.baseline.label === result.label
-                          ? "Agrees with LSTM"
-                          : "Differs from LSTM"}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <SentimentBadge label={result.baseline.label} />
-                    <span className="font-mono text-xs font-semibold text-[#F1F5F9]">
-                      {(result.baseline.confidence * 100).toFixed(1)}%
-                    </span>
-                  </div>
+              {/* Interactive 3-Tab Result Inspector */}
+              <div className="pt-2 border-t border-white/10 space-y-3">
+                <div
+                  role="tablist"
+                  aria-label="Analysis details"
+                  className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0B0E14] border border-white/10"
+                >
+                  {[
+                    { id: "explain", label: "Explain" },
+                    { id: "baseline", label: "Baseline" },
+                    { id: "tokens", label: `Tokens (${cleanedTokens.length})` },
+                  ].map((tab) => {
+                    const active = resultTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setResultTab(tab.id)}
+                        className={`min-h-[36px] px-2 py-1.5 rounded-lg text-xs font-mono transition-all ${
+                          active
+                            ? "bg-[#FF1244] text-white font-semibold shadow-sm"
+                            : "text-[#94A3B8] hover:text-white hover:bg-white/[0.04]"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
 
-              {/* 4. Concise "Why this result?" Explanation + Token Attributions + Download */}
-              <div className="glass-well rounded-xl px-3.5 py-3 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6] font-semibold">
-                    Why this result?
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const blob = new Blob([JSON.stringify(result, null, 2)], {
-                        type: "application/json",
-                      });
-                      const url = URL.createObjectURL(blob);
-                      const a = document.createElement("a");
-                      a.href = url;
-                      a.download = `vibelens-analysis-${result.label?.toLowerCase() || "result"}.json`;
-                      a.click();
-                      URL.revokeObjectURL(url);
-                    }}
-                    className="px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-mono text-[#E2E8F0] transition-colors"
-                  >
-                    Download JSON
-                  </button>
-                </div>
-                <p className="text-xs text-[#E2E8F0] leading-relaxed">
-                  {buildResultExplanation(result, cleanedTokens)}
-                </p>
-                {Array.isArray(result.attributions) && result.attributions.length > 0 && (
-                  <div className="pt-1 space-y-1.5">
-                    <div className="flex flex-wrap gap-1.5">
-                      {result.attributions.map((attr, idx) => (
-                        <span
-                          key={`${attr.token}-${idx}`}
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono border ${
-                            attr.direction === "supports"
-                              ? "bg-[#22C55E]/10 border-[#22C55E]/30 text-[#4ADE80]"
-                              : "bg-[#FF1244]/10 border-[#FF1244]/30 text-[#FB7185]"
-                          }`}
+                {resultTab === "explain" && (
+                  <div className="glass-well rounded-xl px-3.5 py-3 space-y-2.5 animate-fade-up">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6] font-semibold">
+                        Why this result?
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCopy(
+                              `${result.label} (${(
+                                result.confidence * 100
+                              ).toFixed(1)}%) | ${result.language || ""} | cleaned: ${result.cleaned_text}`,
+                              "summary"
+                            )
+                          }
+                          className="px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-mono text-[#E2E8F0] transition-colors"
                         >
-                          <span>{attr.token}</span>
-                          <span className="opacity-80">
-                            {attr.impact >= 0 ? "+" : ""}
-                            {Number(attr.impact).toFixed(2)}
-                          </span>
-                        </span>
-                      ))}
+                          {copiedKey === "summary" ? "Copied ✓" : "Copy"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const blob = new Blob([JSON.stringify(result, null, 2)], {
+                              type: "application/json",
+                            });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement("a");
+                            a.href = url;
+                            a.download = `vibelens-analysis-${result.label?.toLowerCase() || "result"}.json`;
+                            a.click();
+                            URL.revokeObjectURL(url);
+                          }}
+                          className="px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-mono text-[#E2E8F0] transition-colors"
+                        >
+                          JSON ↓
+                        </button>
+                      </div>
                     </div>
-                    <p className="text-[10px] font-mono text-[#94A3B8]">
-                      Token attributions show linear TF-IDF association with the predicted class, not causal proof.
+                    <p className="text-xs text-[#E2E8F0] leading-relaxed">
+                      {buildResultExplanation(result, cleanedTokens)}
                     </p>
+                    {Array.isArray(result.attributions) && result.attributions.length > 0 && (
+                      <div className="pt-1 space-y-1.5">
+                        <div className="flex flex-wrap gap-1.5">
+                          {result.attributions.map((attr, idx) => (
+                            <button
+                              key={`${attr.token}-${idx}`}
+                              type="button"
+                              title="Click to copy token"
+                              onClick={() => handleCopy(attr.token, `attr-${idx}`)}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono border transition-transform active:scale-95 ${
+                                attr.direction === "supports"
+                                  ? "bg-[#22C55E]/10 border-[#22C55E]/30 text-[#4ADE80] hover:bg-[#22C55E]/20"
+                                  : "bg-[#FF1244]/10 border-[#FF1244]/30 text-[#FB7185] hover:bg-[#FF1244]/20"
+                              }`}
+                            >
+                              <span>
+                                {copiedKey === `attr-${idx}` ? "Copied" : attr.token}
+                              </span>
+                              <span className="opacity-80">
+                                {attr.impact >= 0 ? "+" : ""}
+                                {Number(attr.impact).toFixed(2)}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                        <p className="text-[10px] font-mono text-[#94A3B8]">
+                          Token attributions show linear TF-IDF association with the predicted class, not causal proof.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
-              </div>
 
-              {/* 5. Expandable Technical Diagnostics (tokens, A/B delta, metadata) */}
-              <div className="pt-2 border-t border-white/10 space-y-2.5">
-                <button
-                  type="button"
-                  aria-expanded={showTechDetails}
-                  aria-controls="technical-diagnostics-panel"
-                  onClick={() => setShowTechDetails((v) => !v)}
-                  className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#0B0E14] border border-white/10 text-xs font-mono text-[#CBD5E1] hover:text-white hover:border-white/25 transition-colors"
-                >
-                  <span>
-                    Technical diagnostics ({cleanedTokens.length} tokens)
-                  </span>
-                  <span aria-hidden="true">
-                    {showTechDetails ? "Hide ▲" : "Show ▼"}
-                  </span>
-                </button>
+                {resultTab === "baseline" && (
+                  <div className="glass-well rounded-xl px-3.5 py-3 space-y-3 animate-fade-up">
+                    {result.baseline ? (
+                      <>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div className="flex items-center gap-2">
+                            <PythonLogo className="w-5 h-5 shrink-0" />
+                            <div>
+                              <span className="block text-[10px] font-mono uppercase tracking-[0.06em] text-[#94A3B8]">
+                                TF-IDF + LogReg Baseline
+                              </span>
+                              <span className="text-[11px] font-medium text-[#F1F5F9]">
+                                {result.baseline.label === result.label
+                                  ? "Agrees with Champion Ensemble"
+                                  : "Differs from Champion Ensemble"}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <SentimentBadge label={result.baseline.label} />
+                            <span className="font-mono text-xs font-semibold text-[#F1F5F9]">
+                              {(result.baseline.confidence * 100).toFixed(1)}%
+                            </span>
+                          </div>
+                        </div>
 
-                {showTechDetails && (
-                  <div
-                    id="technical-diagnostics-panel"
-                    className="space-y-3 pt-1 animate-fade-up"
-                  >
+                        <div className="space-y-1.5 pt-1 border-t border-white/10">
+                          {["Positive", "Neutral", "Negative"].map((cls) => {
+                            const ensP = (result.probabilities?.[cls] ?? 0) * 100;
+                            const baseP = (result.baseline.probabilities?.[cls] ?? 0) * 100;
+                            const diff = ensP - baseP;
+                            return (
+                              <div
+                                key={cls}
+                                className="flex items-center justify-between text-[11px] font-mono"
+                              >
+                                <span className="text-[#94A3B8] w-20">{cls}</span>
+                                <span className="text-[#F1F5F9]">
+                                  Ens {ensP.toFixed(1)}% · Base {baseP.toFixed(1)}%
+                                </span>
+                                <span
+                                  className={
+                                    Math.abs(diff) < 1
+                                      ? "text-[#94A3B8]"
+                                      : diff > 0
+                                      ? "text-[#4ADE80]"
+                                      : "text-[#FB7185]"
+                                  }
+                                >
+                                  {diff >= 0 ? "+" : ""}
+                                  {diff.toFixed(1)}%
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </>
+                    ) : (
+                      <p className="text-xs text-[#94A3B8]">
+                        Baseline comparison unavailable for this response.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {resultTab === "tokens" && (
+                  <div className="glass-well rounded-xl px-3.5 py-3 space-y-2.5 animate-fade-up">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-[11px] font-mono uppercase tracking-[0.07em] text-[#A3B3C6]">
                         What the model saw ({cleanedTokens.length} tokens)
                       </p>
-                      <div className="flex items-center gap-2">
-                        <HoldButton
-                          size="sm"
-                          radius={999}
-                          holdTime={650}
-                          fillColor="#2563eb"
-                          doneLabel="Copied"
-                          onHold={() => handleCopy(result.cleaned_text, "tokens")}
-                          onTap={() => handleCopy(result.cleaned_text, "tokens")}
-                        >
-                          {copiedKey === "tokens" ? "Copied" : "Copy tokens"}
-                        </HoldButton>
-                        <HoldButton
-                          size="sm"
-                          radius={999}
-                          holdTime={650}
-                          fillColor="#2563eb"
-                          doneLabel="Copied"
-                          onHold={() =>
-                            handleCopy(
-                              `${result.label} (${(
-                                result.confidence * 100
-                              ).toFixed(1)}%) | cleaned: ${result.cleaned_text}`,
-                              "summary"
-                            )
-                          }
-                          onTap={() =>
-                            handleCopy(
-                              `${result.label} (${(
-                                result.confidence * 100
-                              ).toFixed(1)}%) | cleaned: ${result.cleaned_text}`,
-                              "summary"
-                            )
-                          }
-                        >
-                          {copiedKey === "summary" ? "Copied" : "Copy result"}
-                        </HoldButton>
-                      </div>
+                      <HoldButton
+                        size="sm"
+                        radius={999}
+                        holdTime={550}
+                        fillColor="#2563eb"
+                        doneLabel="Copied"
+                        onHold={() => handleCopy(result.cleaned_text, "tokens")}
+                        onTap={() => handleCopy(result.cleaned_text, "tokens")}
+                      >
+                        {copiedKey === "tokens" ? "Copied" : "Copy tokens"}
+                      </HoldButton>
                     </div>
 
-                    <div className="glass-well rounded-xl p-2.5 flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-1.5">
                       {cleanedTokens.map((tok, idx) => (
-                        <span
+                        <button
                           key={`${tok}-${idx}`}
-                          className={`px-2 py-0.5 rounded-md border font-mono text-[11px] ${getTokenChipClass(
+                          type="button"
+                          title="Click to copy token"
+                          onClick={() => handleCopy(tok, `tok-${idx}`)}
+                          className={`px-2 py-0.5 rounded-md border font-mono text-[11px] transition-transform active:scale-95 ${getTokenChipClass(
                             tok
                           )}`}
                         >
-                          {tok}
-                        </span>
+                          {copiedKey === `tok-${idx}` ? "copied" : tok}
+                        </button>
                       ))}
                     </div>
 
                     <p className="text-[11px] font-mono text-[#A3B3C6]">
-                      Pipeline: NLTK TweetTokenizer + WordNet + negation bigrams ·
-                      Maxlen: {telemetry?.maxlen || MODEL_MAXLEN}
+                      Pipeline: NLTK TweetTokenizer + WordNet + negation scope · Maxlen:{" "}
+                      {telemetry?.maxlen || MODEL_MAXLEN}
                     </p>
                   </div>
                 )}
