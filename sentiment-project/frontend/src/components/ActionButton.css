@@ -31,13 +31,10 @@ MIT License, Copyright (c) dexter-st
   background-image: linear-gradient(135deg, #ff4d6d 0%, #ff1244 50%, #e11d48 100%);
 
   box-shadow:
-    inset 0px 1px 1px rgba(255, 255, 255, 0.55),
-    inset 0px 2px 3px rgba(255, 215, 225, 0.30),
-    inset 0px 6px 10px rgba(255, 255, 255, 0.12),
-    0px 6px 22px -4px rgba(255, 24, 76, 0.62),
-    0px 2px 6px -2px rgba(0, 0, 0, 0.35);
+    inset 0px 1px 0px rgba(255, 255, 255, 0.25),
+    0px 2px 6px -1px rgba(0, 0, 0, 0.45);
 
-  border: solid 1px rgba(255, 255, 255, 0.36);
+  border: solid 1px rgba(255, 255, 255, 0.22);
   border-radius: var(--border-radius);
   cursor: pointer;
 
@@ -45,6 +42,7 @@ MIT License, Copyright (c) dexter-st
     box-shadow var(--transition),
     border var(--transition),
     background-color var(--transition),
+    transform 0.15s ease,
     opacity 0.2s ease;
 }
 
@@ -53,54 +51,9 @@ MIT License, Copyright (c) dexter-st
   cursor: not-allowed;
 }
 
-.uiverse-gen-btn::before {
-  content: "";
-  position: absolute;
-  top: calc(0px - var(--padding));
-  left: calc(0px - var(--padding));
-  width: calc(100% + var(--padding) * 2);
-  height: calc(100% + var(--padding) * 2);
-  border-radius: calc(var(--border-radius) + var(--padding));
-  pointer-events: none;
-  background-image: linear-gradient(
-    0deg,
-    rgba(225, 29, 72, 0.18),
-    rgba(244, 63, 94, 0.28)
-  );
-
-  z-index: -1;
-  transition:
-    box-shadow var(--transition),
-    filter var(--transition);
-  box-shadow:
-    0 -8px 8px -6px rgba(244, 63, 94, 0) inset,
-    0 -16px 16px -8px rgba(225, 29, 72, 0) inset,
-    1px 1px 1px rgba(255, 255, 255, 0.42),
-    -1px -1px 1px rgba(225, 29, 72, 0.16);
-}
-
+.uiverse-gen-btn::before,
 .uiverse-gen-btn::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  pointer-events: none;
-  background-image: linear-gradient(
-    0deg,
-    #fff,
-    hsl(var(--highlight-color-hue), 100%, 70%),
-    hsla(var(--highlight-color-hue), 100%, 70%, 50%),
-    8%,
-    transparent
-  );
-  background-position: 0 0;
-  opacity: 0;
-  transition:
-    opacity var(--transition),
-    filter var(--transition);
+  display: none;
 }
 
 .uiverse-gen-letter {
@@ -205,12 +158,11 @@ MIT License, Copyright (c) dexter-st
 @keyframes uiverse-gen-focused-letter-anim {
   0%,
   100% {
-    filter: blur(0px);
+    opacity: 1;
   }
   50% {
-    transform: scale(2);
-    filter: blur(10px) brightness(150%)
-      drop-shadow(-36px 12px 12px hsl(var(--highlight-color-hue), 100%, 70%));
+    transform: scale(1.12);
+    opacity: 0.9;
   }
 }
 
@@ -220,72 +172,19 @@ MIT License, Copyright (c) dexter-st
   animation-delay: 0.2s;
 }
 
-.uiverse-gen-btn:focus::before,
-.uiverse-gen-btn[data-loading="true"]::before {
-  box-shadow:
-    0 -8px 12px -6px #fff3 inset,
-    0 -16px 16px -8px hsla(var(--highlight-color-hue), 100%, 70%, 20%) inset,
-    1px 1px 1px #fff3,
-    2px 2px 2px #fff1,
-    -1px -1px 1px #0002,
-    -2px -2px 2px #0001;
-}
-
-.uiverse-gen-btn:focus::after,
-.uiverse-gen-btn[data-loading="true"]::after {
-  opacity: 0.6;
-  mask-image: linear-gradient(0deg, #fff, transparent);
-  filter: brightness(100%);
-}
-
 .uiverse-gen-btn:active:not(:disabled) {
-  border: solid 1px hsla(var(--highlight-color-hue), 100%, 80%, 70%);
-  background-color: hsla(var(--highlight-color-hue), 50%, 20%, 0.5);
-}
-
-.uiverse-gen-btn:active:not(:disabled)::before {
-  box-shadow:
-    0 -8px 12px -6px #fffa inset,
-    0 -16px 16px -8px hsla(var(--highlight-color-hue), 100%, 70%, 80%) inset,
-    1px 1px 1px #fff4,
-    2px 2px 2px #fff2,
-    -1px -1px 1px #0002,
-    -2px -2px 2px #0001;
-}
-
-.uiverse-gen-btn:active:not(:disabled)::after {
-  opacity: 1;
-  mask-image: linear-gradient(0deg, #fff, transparent);
-  filter: brightness(200%);
+  transform: scale(0.985);
 }
 
 .uiverse-gen-btn:active:not(:disabled) .uiverse-gen-letter {
-  text-shadow: 0 0 1px hsla(var(--highlight-color-hue), 100%, 90%, 90%);
   animation: none;
 }
 
 .uiverse-gen-btn:hover:not(:disabled) {
-  border: solid 1px hsla(var(--highlight-color-hue), 100%, 80%, 40%);
-}
-
-.uiverse-gen-btn:hover:not(:disabled)::before {
-  box-shadow:
-    0 -8px 8px -6px #fffa inset,
-    0 -16px 16px -8px hsla(var(--highlight-color-hue), 100%, 70%, 30%) inset,
-    1px 1px 1px #fff2,
-    2px 2px 2px #fff1,
-    -1px -1px 1px #0002,
-    -2px -2px 2px #0001;
-}
-
-.uiverse-gen-btn:hover:not(:disabled)::after {
-  opacity: 1;
-  mask-image: linear-gradient(0deg, #fff, transparent);
+  border-color: rgba(255, 255, 255, 0.36);
 }
 
 .uiverse-gen-btn:hover:not(:disabled) .uiverse-gen-svg {
   fill: #fff;
-  filter: drop-shadow(0 0 3px hsl(var(--highlight-color-hue), 100%, 70%))
-    drop-shadow(0 -4px 6px #0009);
   animation: none;
 }
