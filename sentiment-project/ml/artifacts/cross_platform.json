@@ -16,15 +16,15 @@
         "Twitter",
         "YouTube"
       ],
-      "train_size": 42410,
+      "train_size": 42430,
       "test_size": 2480,
-      "accuracy": 0.3895,
-      "macro_f1": 0.1886,
-      "weighted_f1": 0.2249,
+      "accuracy": 0.3786,
+      "macro_f1": 0.187,
+      "weighted_f1": 0.2233,
       "per_class_f1": {
         "Negative": 0.0,
-        "Neutral": 0.5607,
-        "Positive": 0.0052
+        "Neutral": 0.5489,
+        "Positive": 0.012
       }
     },
     {
@@ -34,15 +34,15 @@
         "Twitter",
         "YouTube"
       ],
-      "train_size": 41715,
-      "test_size": 3175,
-      "accuracy": 0.4466,
-      "macro_f1": 0.4518,
-      "weighted_f1": 0.4452,
+      "train_size": 41737,
+      "test_size": 3173,
+      "accuracy": 0.4324,
+      "macro_f1": 0.4377,
+      "weighted_f1": 0.4287,
       "per_class_f1": {
-        "Negative": 0.3961,
-        "Neutral": 0.4388,
-        "Positive": 0.5205
+        "Negative": 0.3677,
+        "Neutral": 0.4319,
+        "Positive": 0.5135
       }
     },
     {
@@ -52,15 +52,15 @@
         "Hinglish-YT",
         "YouTube"
       ],
-      "train_size": 24920,
-      "test_size": 19970,
-      "accuracy": 0.5137,
-      "macro_f1": 0.4844,
-      "weighted_f1": 0.5074,
+      "train_size": 24926,
+      "test_size": 19984,
+      "accuracy": 0.533,
+      "macro_f1": 0.5081,
+      "weighted_f1": 0.532,
       "per_class_f1": {
-        "Negative": 0.4105,
-        "Neutral": 0.5884,
-        "Positive": 0.4543
+        "Negative": 0.4182,
+        "Neutral": 0.5954,
+        "Positive": 0.5108
       }
     },
     {
@@ -70,15 +70,15 @@
         "Hinglish-YT",
         "Twitter"
       ],
-      "train_size": 25625,
-      "test_size": 19265,
-      "accuracy": 0.57,
-      "macro_f1": 0.5685,
-      "weighted_f1": 0.5699,
+      "train_size": 25637,
+      "test_size": 19273,
+      "accuracy": 0.5673,
+      "macro_f1": 0.5666,
+      "weighted_f1": 0.5677,
       "per_class_f1": {
-        "Negative": 0.5646,
-        "Neutral": 0.4827,
-        "Positive": 0.6581
+        "Negative": 0.5523,
+        "Neutral": 0.4909,
+        "Positive": 0.6567
       }
     }
   ]

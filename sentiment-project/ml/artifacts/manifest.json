@@ -1,0 +1,42 @@
+{
+  "model_name": "VibeLens Sentiment Intelligence",
+  "model_version": "v2.0.0",
+  "preprocessing_version": "v2.0",
+  "trained_at_utc": "2026-12-18T18:07:02.413715+00:00",
+  "dataset_path": "ml/data/combined.csv",
+  "dataset_sha256": "dbbd683041e29000489f9030a0d30d293e07c4c33ceb522512eb261e7f4b9650",
+  "supported_languages": [
+    "English",
+    "Hindi",
+    "Hinglish",
+    "Mixed (Hindi/English)"
+  ],
+  "selected_champion": "calibrated_ensemble",
+  "selected_champion_metrics": {
+    "accuracy": 0.6511,
+    "macro_f1": 0.651,
+    "weighted_f1": 0.6517,
+    "ece": 0.0294,
+    "brier_score": 0.4628
+  },
+  "hyperparameters": {
+    "seed": 42,
+    "vocab_limit": 30000,
+    "maxlen": 27,
+    "logreg_best_c": 0.5,
+    "linearsvc_best_c": 0.1,
+    "lstm_temperature": 1.0178,
+    "ensemble_weights": {
+      "linear": 0.8,
+      "lstm": 0.2
+    }
+  },
+  "artifact_checksums": {
+    "sentiment_lstm.keras": "19ecd142485c49435cd3308e7b3a66bca829a4481229827c17ef1409538609a2",
+    "tokenizer.pkl": "fdd73860035a0510b2ef038484483f0ca23fee3a73a8dff33f5c6ded3421ac38",
+    "baseline.pkl": "a99849e9bf906dc251c6f8983c654a879cfa8846ce5d4b3216bacb6a7c6e5c40",
+    "linear_svc.pkl": "2f6e3ae3d7ba806e675db72b6c85d6afa2338c05c09a954ea193fe9f788333d3",
+    "calibration.json": "9d3018ee3948a319c378a7f125ee8fd5d8ac7e7470271fcd21059f54c5d9dcf7",
+    "metrics.json": "8e9fd87e0ba8a802ae0b5fa60df1593febb2b422e8a3c44db0a0a0ad88445820"
+  }
+}

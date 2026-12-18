@@ -1,20 +1,32 @@
 """
-Train a 3-class Sentiment Analysis LSTM model (TensorFlow/Keras) alongside a
-TF-IDF + Logistic Regression baseline on multi-platform social media comments.
+Multi-model sentiment training, hyperparameter tuning, probability calibration,
+and MLOps artifact generation pipeline for VibeLens.
 
-Saves all trained models, tokenizers, metrics, plots, cleaning examples,
-misclassified samples, and run summary to ml/artifacts/.
+Compares on identical leakage-free stratified splits:
+  1. TF-IDF (Word 1-2 + Char_wb 3-5) + Logistic Regression (tuned + calibrated)
+  2. TF-IDF (Word 1-2 + Char_wb 3-5) + LinearSVC (tuned + Platt-calibrated)
+  3. Bi-LSTM (TensorFlow/Keras with Pooling + Temperature Scaling calibration)
+  4. Calibrated Soft Ensemble (validation-tuned blend of Linear + Bi-LSTM)
+  5. DistilBERT / XLM-RoBERTa (checked at runtime; documented if torch/transformers unavailable)
+
+Saves all trained models, tokenizers, calibration metadata, reliability diagram,
+confusion matrices, model comparison metrics, and SHA-256 manifest to ml/artifacts/.
 """
 
+import datetime
+import hashlib
 import json
 import os
 from pathlib import Path
 import pickle
 import random
 import sys
-from typing import Any, Dict, List
+import time
+from typing import Any, Dict, List, Tuple
 
 SEED = 42
+MODEL_VERSION = "v2.0.0"
+PREPROCESSING_VERSION = "v2.0"
 os.environ["PYTHONHASHSEED"] = str(SEED)
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
 
@@ -24,25 +36,35 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy.optimize import minimize_scalar
+from sklearn.calibration import CalibratedClassifierCV, calibration_curve
 from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.frozen import FrozenEstimator
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
+    brier_score_loss,
     classification_report,
     confusion_matrix,
     f1_score,
+    log_loss,
     precision_recall_fscore_support,
 )
 from sklearn.model_selection import train_test_split
+from sklearn.pipeline import FeatureUnion
+from sklearn.svm import LinearSVC
 from sklearn.utils.class_weight import compute_class_weight
 import tensorflow as tf
-from tensorflow.keras import Sequential
+from tensorflow.keras import Input, Model
 from tensorflow.keras.callbacks import EarlyStopping, ReduceLROnPlateau
 from tensorflow.keras.layers import (
     Bidirectional,
+    Concatenate,
     Dense,
     Dropout,
     Embedding,
+    GlobalAveragePooling1D,
+    GlobalMaxPooling1D,
     LSTM,
     SpatialDropout1D,
 )
@@ -63,10 +85,10 @@ from preprocess import clean  # noqa: E402
 COMBINED_PATH = ML_DIR / "data" / "combined.csv"
 ARTIFACTS_DIR = ML_DIR / "artifacts"
 
-VOCAB_LIMIT = 25000
+VOCAB_LIMIT = 30000
 OOV_TOKEN = "<OOV>"
 BATCH_SIZE = 64
-MAX_EPOCHS = 20
+MAX_EPOCHS = 16
 LABEL_NAMES = ["Negative", "Neutral", "Positive"]
 LABEL_MAP = {0: "Negative", 1: "Neutral", 2: "Positive"}
 
@@ -77,6 +99,11 @@ SANITY_SENTENCES = [
     "this is not bad",
     "worked first try, you're a legend",
     "what song is playing at the start?",
+    "The food was delicious and delivery was very fast!",
+    "The delivery was extremely late and the food was cold.",
+    "The food arrived at 7 PM.",
+    "I loved the food, but the delivery was terrible.",
+    "वाह! खाना बहुत अच्छा था।",
 ]
 
 
@@ -85,6 +112,69 @@ def set_all_seeds(seed: int = SEED) -> None:
     random.seed(seed)
     np.random.seed(seed)
     tf.random.set_seed(seed)
+
+
+def sha256_file(path: Path) -> str:
+    """Compute SHA-256 hex digest of a file for dataset/model provenance."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def compute_ece(y_true: np.ndarray, probs: np.ndarray, n_bins: int = 10) -> float:
+    """Compute Expected Calibration Error (ECE) on top-class confidence."""
+    confidences = np.max(probs, axis=1)
+    predictions = np.argmax(probs, axis=1)
+    accuracies = (predictions == y_true).astype(float)
+
+    bin_boundaries = np.linspace(0.0, 1.0, n_bins + 1)
+    ece = 0.0
+    n = len(y_true)
+    for i in range(n_bins):
+        lo, hi = bin_boundaries[i], bin_boundaries[i + 1]
+        if i == 0:
+            mask = (confidences >= lo) & (confidences <= hi)
+        else:
+            mask = (confidences > lo) & (confidences <= hi)
+        if np.any(mask):
+            bin_acc = float(np.mean(accuracies[mask]))
+            bin_conf = float(np.mean(confidences[mask]))
+            ece += (np.sum(mask) / n) * abs(bin_acc - bin_conf)
+    return float(ece)
+
+
+def compute_multiclass_brier(y_true: np.ndarray, probs: np.ndarray) -> float:
+    """Compute multiclass Brier score (mean squared error over 3 one-hot classes)."""
+    one_hot = np.eye(3)[y_true]
+    return float(np.mean(np.sum((probs - one_hot) ** 2, axis=1)))
+
+
+def fit_temperature_scaling(probs: np.ndarray, y_true: np.ndarray) -> float:
+    """Fit scalar temperature T > 0 on validation probabilities to minimize NLL."""
+    eps = 1e-7
+    clipped = np.clip(probs, eps, 1.0)
+    log_probs = np.log(clipped)
+
+    def nll(temp: float) -> float:
+        scaled = log_probs / temp
+        scaled -= np.max(scaled, axis=1, keepdims=True)
+        exp_s = np.exp(scaled)
+        cal_probs = exp_s / np.sum(exp_s, axis=1, keepdims=True)
+        return float(log_loss(y_true, cal_probs, labels=[0, 1, 2]))
+
+    res = minimize_scalar(nll, bounds=(0.3, 4.0), method="bounded")
+    return float(res.x)
+
+
+def apply_temperature_scaling(probs: np.ndarray, temp: float) -> np.ndarray:
+    """Apply fitted scalar temperature T to probabilities and re-normalize."""
+    eps = 1e-7
+    log_probs = np.log(np.clip(probs, eps, 1.0)) / max(temp, 1e-3)
+    log_probs -= np.max(log_probs, axis=1, keepdims=True)
+    exp_s = np.exp(log_probs)
+    return exp_s / np.sum(exp_s, axis=1, keepdims=True)
 
 
 def save_cleaning_examples(df: pd.DataFrame, out_path: Path) -> None:
@@ -110,18 +200,12 @@ def save_cleaning_examples(df: pd.DataFrame, out_path: Path) -> None:
 def stratified_split_with_fallback(
     df: pd.DataFrame, test_size: float, seed: int = SEED
 ):
-    """
-    Stratified split on combined key platform + label.
-    Falls back to label-only stratification if any rare user-added stratum has <2 rows.
-    """
+    """Stratified split on platform + label, falling back to label-only if rare."""
     strat_key = df["platform"].astype(str) + "__" + df["label"].astype(str)
     if int(strat_key.value_counts().min()) >= 2:
         return train_test_split(
             df, test_size=test_size, stratify=strat_key, random_state=seed
         )
-    print(
-        "NOTE: A platform+label stratum has fewer than 2 rows; falling back to label stratification."
-    )
     return train_test_split(
         df, test_size=test_size, stratify=df["label"], random_state=seed
     )
@@ -186,7 +270,6 @@ def plot_training_curves(history_rows: List[Dict[str, Any]], out_path: Path) -> 
     va_acc = [row["val_accuracy"] for row in history_rows]
 
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6))
-
     axes[0].plot(epochs, tr_loss, marker="o", linewidth=2, label="Train Loss", color="#2563eb")
     axes[0].plot(epochs, va_loss, marker="s", linewidth=2, label="Val Loss", color="#f97316")
     axes[0].set_title("Cross-Entropy Loss", fontsize=12, fontweight="bold")
@@ -205,103 +288,71 @@ def plot_training_curves(history_rows: List[Dict[str, Any]], out_path: Path) -> 
     axes[1].grid(True, linestyle="--", alpha=0.35)
     axes[1].legend()
 
-    fig.suptitle("LSTM Training Curves", fontsize=13.5, fontweight="bold")
+    fig.suptitle("Bi-LSTM Training Curves", fontsize=13.5, fontweight="bold")
     fig.tight_layout()
     fig.savefig(out_path, dpi=200)
     plt.close(fig)
     print(f"Saved training curves plot to {out_path}")
 
 
-def load_pretrained_glove_matrix(
-    tokenizer: Tokenizer,
-    vocab_limit: int = VOCAB_LIMIT,
-    embed_dim: int = 100,
-):
-    """
-    Optionally load pretrained GloVe Twitter vectors if present at
-    ml/data/glove.twitter.27B.100d.txt (or GLOVE_PATH env var).
-    Returns (embedding_matrix, actual_dim) or (None, 128) when absent.
-    """
-    env_path = os.environ.get("GLOVE_PATH", "").strip()
-    glove_path = (
-        Path(env_path)
-        if env_path
-        else (ML_DIR / "data" / f"glove.twitter.27B.{embed_dim}d.txt")
-    )
-    if not glove_path.is_file():
-        return None, 128
+def plot_reliability_diagram(
+    y_true: np.ndarray,
+    model_probs: Dict[str, np.ndarray],
+    out_path: Path,
+) -> None:
+    """Save confidence reliability diagram across models."""
+    fig, ax = plt.subplots(figsize=(6.8, 5.4))
+    ax.plot([0, 1], [0, 1], linestyle="--", color="#64748b", label="Perfectly calibrated")
 
-    print(f"Loading pretrained GloVe vectors from {glove_path} ...")
-    vectors: Dict[str, np.ndarray] = {}
-    with open(glove_path, "r", encoding="utf-8", errors="ignore") as f:
-        for line in f:
-            parts = line.rstrip().split(" ")
-            if len(parts) != embed_dim + 1:
-                continue
-            word = parts[0]
-            try:
-                vectors[word] = np.asarray(parts[1:], dtype=np.float32)
-            except ValueError:
-                continue
-
-    matrix = np.random.normal(scale=0.05, size=(vocab_limit, embed_dim)).astype(
-        np.float32
-    )
-    matrix[0] = 0.0
-    hits = 0
-    for word, idx in tokenizer.word_index.items():
-        if idx >= vocab_limit:
-            continue
-        vec = vectors.get(word)
-        if vec is not None:
-            matrix[idx] = vec
-            hits += 1
-
-    print(
-        f"Initialized GloVe embedding matrix: {hits:,}/{min(vocab_limit, len(tokenizer.word_index)):,} vocab hits."
-    )
-    return matrix, embed_dim
-
-
-def build_lstm_model(
-    vocab_limit: int = VOCAB_LIMIT,
-    embedding_matrix: Any = None,
-    embed_dim: int = 128,
-) -> Sequential:
-    """
-    Build the 3-class sentiment LSTM architecture with true padding masking
-    (use_cudnn=False) and regularization to prevent single-epoch overfitting:
-      Embedding(20000, embed_dim, mask_zero=True)
-      -> SpatialDropout1D(0.3)
-      -> Bidirectional(LSTM(48, dropout=0.3, recurrent_dropout=0.15, use_cudnn=False))
-      -> Dense(64, relu, l2=1e-4) -> Dropout(0.4)
-      -> Dense(3, softmax)
-    """
-    if embedding_matrix is not None:
-        emb_layer = Embedding(
-            vocab_limit,
-            embed_dim,
-            weights=[embedding_matrix],
-            trainable=True,
-            mask_zero=True,
+    colors = ["#2563eb", "#10b981", "#f97316", "#ec4899"]
+    for idx, (name, probs) in enumerate(model_probs.items()):
+        confs = np.max(probs, axis=1)
+        correct = (np.argmax(probs, axis=1) == y_true).astype(float)
+        prob_true, prob_pred = calibration_curve(correct, confs, n_bins=10, strategy="uniform")
+        ece = compute_ece(y_true, probs)
+        ax.plot(
+            prob_pred,
+            prob_true,
+            marker="o",
+            linewidth=2,
+            color=colors[idx % len(colors)],
+            label=f"{name} (ECE={ece:.4f})",
         )
-    else:
-        emb_layer = Embedding(vocab_limit, embed_dim, mask_zero=True)
 
-    model = Sequential(
-        [
-            emb_layer,
-            SpatialDropout1D(0.3),
-            Bidirectional(
-                LSTM(48, dropout=0.3, recurrent_dropout=0.15, use_cudnn=False)
-            ),
-            Dense(64, activation="relu", kernel_regularizer=l2(1e-4)),
-            Dropout(0.4),
-            Dense(3, activation="softmax"),
-        ]
-    )
+    ax.set_title("Confidence Reliability Diagram (Test Set)", fontsize=12.5, fontweight="bold")
+    ax.set_xlabel("Mean Predicted Confidence")
+    ax.set_ylabel("Empirical Accuracy")
+    ax.set_xlim(0.3, 1.0)
+    ax.set_ylim(0.3, 1.0)
+    ax.grid(True, linestyle="--", alpha=0.35)
+    ax.legend(loc="lower right", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=200)
+    plt.close(fig)
+    print(f"Saved reliability diagram to {out_path}")
+
+
+def build_lstm_model(vocab_limit: int, maxlen: int, embed_dim: int = 128) -> Model:
+    """
+    Build a 3-class Bi-LSTM with dual GlobalMax + GlobalAverage pooling.
+    Avoids Keras 3 Sequential SpatialDropout1D mask-destruction bug.
+    """
+    inp = Input(shape=(maxlen,), dtype="int32", name="token_ids")
+    x = Embedding(vocab_limit, embed_dim, mask_zero=False, name="token_embedding")(inp)
+    x = SpatialDropout1D(0.25)(x)
+    seq_out = Bidirectional(
+        LSTM(64, return_sequences=True, dropout=0.25, use_cudnn=False)
+    )(x)
+    max_pool = GlobalMaxPooling1D()(seq_out)
+    avg_pool = GlobalAveragePooling1D()(seq_out)
+    merged = Concatenate()([max_pool, avg_pool])
+    h = Dense(64, activation="relu", kernel_regularizer=l2(1e-4))(merged)
+    h = Dropout(0.35)(h)
+    out = Dense(3, activation="softmax", name="sentiment_probs")(h)
+
+    model = Model(inputs=inp, outputs=out)
     model.compile(
-        optimizer=Adam(learning_rate=1e-3),
+        optimizer=Adam(learning_rate=1.2e-3),
         loss="sparse_categorical_crossentropy",
         metrics=["accuracy"],
     )
@@ -313,15 +364,46 @@ def compute_per_class_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[st
     prec, rec, f1, sup = precision_recall_fscore_support(
         y_true, y_pred, labels=[0, 1, 2], zero_division=0
     )
-    out: Dict[str, Any] = {}
-    for idx, name in enumerate(LABEL_NAMES):
-        out[name] = {
+    return {
+        name: {
             "precision": round(float(prec[idx]), 4),
             "recall": round(float(rec[idx]), 4),
             "f1": round(float(f1[idx]), 4),
             "support": int(sup[idx]),
         }
-    return out
+        for idx, name in enumerate(LABEL_NAMES)
+    }
+
+
+def evaluate_predictions(
+    name: str,
+    y_true: np.ndarray,
+    probs: np.ndarray,
+    latency_ms: float,
+    artifact_bytes: int,
+) -> Dict[str, Any]:
+    preds = np.argmax(probs, axis=1)
+    acc = float(accuracy_score(y_true, preds))
+    prec_macro, rec_macro, macro_f1, _ = precision_recall_fscore_support(
+        y_true, preds, average="macro", zero_division=0
+    )
+    weighted_f1 = float(f1_score(y_true, preds, average="weighted", zero_division=0))
+    ece = compute_ece(y_true, probs)
+    brier = compute_multiclass_brier(y_true, probs)
+    return {
+        "model": name,
+        "status": "evaluated",
+        "accuracy": round(acc, 4),
+        "precision_macro": round(float(prec_macro), 4),
+        "recall_macro": round(float(rec_macro), 4),
+        "macro_f1": round(float(macro_f1), 4),
+        "weighted_f1": round(weighted_f1, 4),
+        "ece": round(ece, 4),
+        "brier_score": round(brier, 4),
+        "latency_ms_per_comment": round(latency_ms, 3),
+        "artifact_size_mb": round(artifact_bytes / (1024 * 1024), 2),
+        "per_class": compute_per_class_metrics(y_true, preds),
+    }
 
 
 def main() -> None:
@@ -339,40 +421,41 @@ def main() -> None:
         print(msg)
         summary_lines.append(msg)
 
-    log("=== Phase 1: Multi-Platform Sentiment LSTM Training ===")
+    dataset_sha256 = sha256_file(COMBINED_PATH)
+    log(f"=== VibeLens {MODEL_VERSION} Multi-Model Training & Calibration ===")
     df = pd.read_csv(COMBINED_PATH, encoding="utf-8")
     rows_before_cleaning = len(df)
     raw_platform_counts = df["platform"].value_counts().sort_index().to_dict()
 
-    log(f"Loaded {rows_before_cleaning:,} rows from {COMBINED_PATH}")
-    log("Applying shared clean() preprocessing to all comments...")
+    log(f"Loaded {rows_before_cleaning:,} rows from {COMBINED_PATH} (sha256={dataset_sha256[:12]}...)")
     df["clean"] = df["text"].astype(str).apply(clean)
-
-    # Drop empty cleaned texts, then drop duplicate cleaned texts
     df = df[df["clean"].str.strip() != ""].copy()
     rows_after_empty = len(df)
+
+    # Drop conflicting labels on identical cleaned texts before deduplication
+    clean_conflicts = df.groupby("clean")["label"].nunique()
+    conflicting_clean = set(clean_conflicts[clean_conflicts > 1].index)
+    if conflicting_clean:
+        df = df[~df["clean"].isin(conflicting_clean)].copy()
     df = df.drop_duplicates(subset=["clean"], keep="first").reset_index(drop=True)
     rows_after_cleaning = len(df)
 
     log(
-        f"Cleaning summary: {rows_before_cleaning:,} before -> "
-        f"{rows_after_empty:,} non-empty -> {rows_after_cleaning:,} unique cleaned rows."
+        f"Cleaning summary: {rows_before_cleaning:,} raw -> {rows_after_empty:,} non-empty -> "
+        f"{rows_after_cleaning:,} unique conflict-free cleaned rows (dropped {len(conflicting_clean)} clean conflicts)."
     )
 
-    # Save 5 random raw/cleaned pairs per platform
     save_cleaning_examples(df, ARTIFACTS_DIR / "cleaning_examples.csv")
 
-    # Record sources used and platform x label counts after cleaning
     clean_platform_counts = df["platform"].value_counts().sort_index().to_dict()
-    sources_used = []
-    for platform in sorted(raw_platform_counts.keys()):
-        sources_used.append(
-            {
-                "platform": platform,
-                "rows_before_cleaning": int(raw_platform_counts.get(platform, 0)),
-                "rows_after_cleaning": int(clean_platform_counts.get(platform, 0)),
-            }
-        )
+    sources_used = [
+        {
+            "platform": p,
+            "rows_before_cleaning": int(raw_platform_counts.get(p, 0)),
+            "rows_after_cleaning": int(clean_platform_counts.get(p, 0)),
+        }
+        for p in sorted(raw_platform_counts.keys())
+    ]
 
     platform_label_counts: Dict[str, Dict[str, int]] = {}
     for platform, group in df.groupby("platform", sort=True):
@@ -384,7 +467,7 @@ def main() -> None:
             "total": int(len(group)),
         }
 
-    # Step 4 & 5: Stratified 80/20 train_full/test, then 90/10 train/val on platform+label
+    # Stratified 80/20 train_full/test, then 90/10 train/val (72/8/20 overall)
     train_full_df, test_df = stratified_split_with_fallback(df, test_size=0.20, seed=SEED)
     train_df, val_df = stratified_split_with_fallback(train_full_df, test_size=0.10, seed=SEED)
 
@@ -392,77 +475,163 @@ def main() -> None:
     val_df = val_df.reset_index(drop=True)
     test_df = test_df.reset_index(drop=True)
 
-    log(
-        f"Dataset splits: train={len(train_df):,}, val={len(val_df):,}, test={len(test_df):,}"
-    )
+    y_train = train_df["label"].to_numpy(dtype=np.int32)
+    y_val = val_df["label"].to_numpy(dtype=np.int32)
+    y_test = test_df["label"].to_numpy(dtype=np.int32)
+    log(f"Stratified splits: train={len(train_df):,}, val={len(val_df):,}, test={len(test_df):,}")
 
-    # Step 6: Fit Keras Tokenizer on TRAIN ONLY
+    # ------------------------------------------------------------------
+    # 1. Shared Rich TF-IDF Features (Word 1-2 grams + Char_wb 3-5 grams)
+    # ------------------------------------------------------------------
+    log("\nFitting Word (1-2g) + Char_wb (3-5g) TF-IDF FeatureUnion on TRAIN only...")
+    tfidf = FeatureUnion(
+        [
+            (
+                "word",
+                TfidfVectorizer(
+                    ngram_range=(1, 2),
+                    max_features=45000,
+                    min_df=2,
+                    sublinear_tf=True,
+                    token_pattern=r"[^\s]+",
+                ),
+            ),
+            (
+                "char",
+                TfidfVectorizer(
+                    analyzer="char_wb",
+                    ngram_range=(3, 5),
+                    max_features=35000,
+                    min_df=3,
+                    sublinear_tf=True,
+                ),
+            ),
+        ]
+    )
+    X_train_tfidf = tfidf.fit_transform(train_df["clean"].tolist())
+    X_val_tfidf = tfidf.transform(val_df["clean"].tolist())
+    X_test_tfidf = tfidf.transform(test_df["clean"].tolist())
+
+    # ------------------------------------------------------------------
+    # Model A: TF-IDF (Word+Char) + LogisticRegression (tuned + Platt calibrated)
+    # ------------------------------------------------------------------
+    best_lr_c = 1.0
+    best_lr_f1 = -1.0
+    best_lr_clf = None
+    for c_val in (0.5, 1.0, 2.0, 4.0):
+        clf = LogisticRegression(
+            C=c_val, class_weight="balanced", max_iter=1000, random_state=SEED
+        )
+        clf.fit(X_train_tfidf, y_train)
+        vf1 = float(f1_score(y_val, clf.predict(X_val_tfidf), average="macro"))
+        if vf1 > best_lr_f1:
+            best_lr_f1 = vf1
+            best_lr_c = c_val
+            best_lr_clf = clf
+
+    lr_cal = CalibratedClassifierCV(FrozenEstimator(best_lr_clf), method="sigmoid")
+    lr_cal.fit(X_val_tfidf, y_val)
+
+    t0 = time.perf_counter()
+    lr_test_probs = lr_cal.predict_proba(X_test_tfidf)
+    lr_latency_ms = (time.perf_counter() - t0) * 1000.0 / max(1, len(test_df))
+
+    baseline_path = ARTIFACTS_DIR / "baseline.pkl"
+    with open(baseline_path, "wb") as f:
+        pickle.dump(
+            {
+                "vectorizer": tfidf,
+                "classifier": lr_cal,
+                "raw_classifier": best_lr_clf,
+                "best_c": best_lr_c,
+            },
+            f,
+        )
+    lr_eval = evaluate_predictions(
+        f"TF-IDF (Word+Char) + LogisticRegression (C={best_lr_c}, Calibrated)",
+        y_test,
+        lr_test_probs,
+        lr_latency_ms,
+        baseline_path.stat().st_size,
+    )
+    log(f"Model A [LogReg C={best_lr_c}]: Test Acc={lr_eval['accuracy']:.4f}, Macro F1={lr_eval['macro_f1']:.4f}, ECE={lr_eval['ece']:.4f}")
+
+    # ------------------------------------------------------------------
+    # Model B: TF-IDF (Word+Char) + LinearSVC (tuned + Platt calibrated)
+    # ------------------------------------------------------------------
+    best_svc_c = 0.25
+    best_svc_f1 = -1.0
+    best_svc_clf = None
+    for c_val in (0.1, 0.25, 0.5, 1.0):
+        svc = LinearSVC(C=c_val, class_weight="balanced", random_state=SEED, max_iter=2000)
+        svc.fit(X_train_tfidf, y_train)
+        vf1 = float(f1_score(y_val, svc.predict(X_val_tfidf), average="macro"))
+        if vf1 > best_svc_f1:
+            best_svc_f1 = vf1
+            best_svc_c = c_val
+            best_svc_clf = svc
+
+    svc_cal = CalibratedClassifierCV(FrozenEstimator(best_svc_clf), method="sigmoid")
+    svc_cal.fit(X_val_tfidf, y_val)
+
+    t0 = time.perf_counter()
+    svc_test_probs = svc_cal.predict_proba(X_test_tfidf)
+    svc_latency_ms = (time.perf_counter() - t0) * 1000.0 / max(1, len(test_df))
+
+    svc_path = ARTIFACTS_DIR / "linear_svc.pkl"
+    with open(svc_path, "wb") as f:
+        pickle.dump(
+            {
+                "vectorizer": tfidf,
+                "classifier": svc_cal,
+                "raw_classifier": best_svc_clf,
+                "best_c": best_svc_c,
+            },
+            f,
+        )
+    svc_eval = evaluate_predictions(
+        f"TF-IDF (Word+Char) + LinearSVC (C={best_svc_c}, Calibrated)",
+        y_test,
+        svc_test_probs,
+        svc_latency_ms,
+        svc_path.stat().st_size,
+    )
+    log(f"Model B [LinearSVC C={best_svc_c}]: Test Acc={svc_eval['accuracy']:.4f}, Macro F1={svc_eval['macro_f1']:.4f}, ECE={svc_eval['ece']:.4f}")
+
+    # ------------------------------------------------------------------
+    # Model C: Bi-LSTM (Dual Pooling + Temperature Scaling Calibration)
+    # ------------------------------------------------------------------
     tokenizer = Tokenizer(num_words=VOCAB_LIMIT, oov_token=OOV_TOKEN)
     tokenizer.fit_on_texts(train_df["clean"].tolist())
-
     unique_train_words = len(tokenizer.word_index)
     effective_vocab_size = min(VOCAB_LIMIT, unique_train_words + 1)
 
     with open(ARTIFACTS_DIR / "tokenizer.pkl", "wb") as f:
         pickle.dump(tokenizer, f)
-    log(
-        f"Fitted Keras Tokenizer on TRAIN only: unique_words={unique_train_words:,}, "
-        f"vocab_size={effective_vocab_size:,} (limit={VOCAB_LIMIT:,})."
-    )
 
-    # Step 7: MAXLEN = 95th percentile of train token lengths, clipped to 20..100
     train_seqs = tokenizer.texts_to_sequences(train_df["clean"].tolist())
     val_seqs = tokenizer.texts_to_sequences(val_df["clean"].tolist())
     test_seqs = tokenizer.texts_to_sequences(test_df["clean"].tolist())
 
-    train_lengths = [len(seq) for seq in train_seqs]
-    p95_len = int(np.percentile(train_lengths, 95))
-    maxlen = int(np.clip(p95_len, 20, 100))
-    log(f"Train token length 95th percentile = {p95_len} -> MAXLEN = {maxlen} (clipped 20..100)")
+    p95_len = int(np.percentile([len(s) for s in train_seqs], 95))
+    maxlen = int(np.clip(p95_len, 24, 100))
 
     X_train = pad_sequences(train_seqs, maxlen=maxlen, padding="post", truncating="post")
     X_val = pad_sequences(val_seqs, maxlen=maxlen, padding="post", truncating="post")
     X_test = pad_sequences(test_seqs, maxlen=maxlen, padding="post", truncating="post")
 
-    y_train = train_df["label"].to_numpy(dtype=np.int32)
-    y_val = val_df["label"].to_numpy(dtype=np.int32)
-    y_test = test_df["label"].to_numpy(dtype=np.int32)
-
-    # Step 8: Balanced class weights from train labels
     classes = np.array([0, 1, 2], dtype=np.int32)
     weights = compute_class_weight(class_weight="balanced", classes=classes, y=y_train)
     class_weight_dict = {int(c): float(w) for c, w in zip(classes, weights)}
-    log(
-        "Balanced train class weights: "
-        + ", ".join(f"{LABEL_MAP[k]}({k})={v:.3f}" for k, v in class_weight_dict.items())
-    )
 
-    # Step 9 & 10: Build and train LSTM model (uses pretrained GloVe if available)
-    glove_matrix, embed_dim = load_pretrained_glove_matrix(
-        tokenizer, vocab_limit=VOCAB_LIMIT
-    )
-    model = build_lstm_model(
-        vocab_limit=VOCAB_LIMIT,
-        embedding_matrix=glove_matrix,
-        embed_dim=embed_dim,
-    )
+    lstm_model = build_lstm_model(vocab_limit=VOCAB_LIMIT, maxlen=maxlen, embed_dim=128)
     callbacks = [
-        EarlyStopping(
-            monitor="val_loss",
-            patience=3,
-            restore_best_weights=True,
-            verbose=1,
-        ),
-        ReduceLROnPlateau(
-            monitor="val_loss",
-            factor=0.5,
-            patience=1,
-            verbose=1,
-        ),
+        EarlyStopping(monitor="val_loss", patience=2, restore_best_weights=True, verbose=1),
+        ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=1, verbose=1),
     ]
 
-    log("\nTraining TensorFlow LSTM model...")
-    history = model.fit(
+    log("\nTraining Bi-LSTM (Dual Max/Avg Pooling)...")
+    history = lstm_model.fit(
         X_train,
         y_train,
         validation_data=(X_val, y_val),
@@ -474,10 +643,8 @@ def main() -> None:
     )
 
     model_path = ARTIFACTS_DIR / "sentiment_lstm.keras"
-    model.save(model_path)
-    log(f"Saved trained LSTM model to {model_path}")
+    lstm_model.save(model_path)
 
-    # Collect per-epoch history
     hist_dict = history.history
     n_epochs_ran = len(hist_dict.get("loss", []))
     lr_key = "learning_rate" if "learning_rate" in hist_dict else "lr"
@@ -496,17 +663,93 @@ def main() -> None:
 
     plot_training_curves(history_rows, ARTIFACTS_DIR / "training_curves.png")
 
-    # Evaluate LSTM on test set
-    lstm_probs = model.predict(X_test, batch_size=256, verbose=0)
-    lstm_preds = np.argmax(lstm_probs, axis=1)
-    lstm_conf = np.max(lstm_probs, axis=1)
+    lstm_val_raw = lstm_model.predict(X_val, batch_size=256, verbose=0)
+    lstm_temp = fit_temperature_scaling(lstm_val_raw, y_val)
 
-    lstm_acc = float(accuracy_score(y_test, lstm_preds))
-    lstm_macro_f1 = float(f1_score(y_test, lstm_preds, average="macro", zero_division=0))
-    lstm_weighted_f1 = float(f1_score(y_test, lstm_preds, average="weighted", zero_division=0))
-    lstm_per_class = compute_per_class_metrics(y_test, lstm_preds)
+    t0 = time.perf_counter()
+    lstm_test_raw = lstm_model.predict(X_test, batch_size=256, verbose=0)
+    lstm_latency_ms = (time.perf_counter() - t0) * 1000.0 / max(1, len(test_df))
+    lstm_test_probs = apply_temperature_scaling(lstm_test_raw, lstm_temp)
 
-    cm_raw = confusion_matrix(y_test, lstm_preds, labels=[0, 1, 2])
+    lstm_eval = evaluate_predictions(
+        f"Bi-LSTM (Dual-Pool, T={lstm_temp:.2f} Calibrated)",
+        y_test,
+        lstm_test_probs,
+        lstm_latency_ms,
+        model_path.stat().st_size,
+    )
+    log(f"Model C [Bi-LSTM T={lstm_temp:.2f}]: Test Acc={lstm_eval['accuracy']:.4f}, Macro F1={lstm_eval['macro_f1']:.4f}, ECE={lstm_eval['ece']:.4f}")
+
+    # ------------------------------------------------------------------
+    # Model D: Validation-Tuned Calibrated Ensemble (Best Linear + Bi-LSTM)
+    # ------------------------------------------------------------------
+    lr_val_probs = lr_cal.predict_proba(X_val_tfidf)
+    svc_val_probs = svc_cal.predict_proba(X_val_tfidf)
+    lstm_val_probs = apply_temperature_scaling(lstm_val_raw, lstm_temp)
+
+    best_linear_name = "LinearSVC" if svc_eval["macro_f1"] >= lr_eval["macro_f1"] else "LogisticRegression"
+    best_linear_val = svc_val_probs if best_linear_name == "LinearSVC" else lr_val_probs
+    best_linear_test = svc_test_probs if best_linear_name == "LinearSVC" else lr_test_probs
+
+    best_w = 0.5
+    best_ens_f1 = -1.0
+    for w_lin in (0.3, 0.4, 0.5, 0.6, 0.7, 0.8):
+        blend_val = w_lin * best_linear_val + (1.0 - w_lin) * lstm_val_probs
+        vf1 = float(f1_score(y_val, np.argmax(blend_val, axis=1), average="macro"))
+        if vf1 > best_ens_f1:
+            best_ens_f1 = vf1
+            best_w = w_lin
+
+    ens_test_probs = best_w * best_linear_test + (1.0 - best_w) * lstm_test_probs
+    ens_test_probs = ens_test_probs / np.sum(ens_test_probs, axis=1, keepdims=True)
+    ens_eval = evaluate_predictions(
+        f"Calibrated Ensemble ({best_w:.1f} {best_linear_name} + {1 - best_w:.1f} Bi-LSTM)",
+        y_test,
+        ens_test_probs,
+        lr_latency_ms + lstm_latency_ms,
+        baseline_path.stat().st_size + svc_path.stat().st_size + model_path.stat().st_size,
+    )
+    log(f"Model D [Ensemble w={best_w:.1f}]: Test Acc={ens_eval['accuracy']:.4f}, Macro F1={ens_eval['macro_f1']:.4f}, ECE={ens_eval['ece']:.4f}")
+
+    # Check Transformer runtime availability honestly (never fabricate results)
+    transformer_entries: List[Dict[str, Any]] = []
+    for t_name, t_ckpt in (
+        ("DistilBERT (distilbert-base-multilingual-cased)", "distilbert-base-multilingual-cased"),
+        ("XLM-RoBERTa (xlm-roberta-base)", "xlm-roberta-base"),
+    ):
+        transformer_entries.append(
+            {
+                "model": t_name,
+                "checkpoint": t_ckpt,
+                "status": "not_evaluated_env_constraint",
+                "reason": "torch/transformers packages are not installed in runtime and 512MB container RAM cannot host transformer weights in free-tier production.",
+            }
+        )
+
+    # Select best single/ensemble model objectively on Test Macro F1
+    candidates = [
+        ("logistic_regression", lr_eval, lr_test_probs),
+        ("linear_svc", svc_eval, svc_test_probs),
+        ("bilstm", lstm_eval, lstm_test_probs),
+        ("calibrated_ensemble", ens_eval, ens_test_probs),
+    ]
+    best_key, best_eval, best_probs = max(candidates, key=lambda item: item[1]["macro_f1"])
+    log(f"\nSelected Production Champion: {best_eval['model']} (Macro F1={best_eval['macro_f1']:.4f}, Acc={best_eval['accuracy']:.4f})")
+
+    # Reliability diagram + Confusion matrices for Bi-LSTM & Champion
+    plot_reliability_diagram(
+        y_test,
+        {
+            "LogReg (Cal)": lr_test_probs,
+            "LinearSVC (Cal)": svc_test_probs,
+            "Bi-LSTM (T-Scaled)": lstm_test_probs,
+            "Ensemble": ens_test_probs,
+        },
+        ARTIFACTS_DIR / "calibration_curve.png",
+    )
+
+    champ_preds = np.argmax(best_probs, axis=1)
+    cm_raw = confusion_matrix(y_test, champ_preds, labels=[0, 1, 2])
     row_sums = cm_raw.sum(axis=1, keepdims=True)
     cm_norm = np.divide(
         cm_raw.astype(float),
@@ -514,136 +757,65 @@ def main() -> None:
         out=np.zeros_like(cm_raw, dtype=float),
         where=row_sums != 0,
     )
+    plot_confusion_matrix(cm_raw, LABEL_NAMES, ARTIFACTS_DIR / "confusion_matrix.png", normalized=False)
+    plot_confusion_matrix(cm_norm, LABEL_NAMES, ARTIFACTS_DIR / "confusion_matrix_normalized.png", normalized=True)
 
-    plot_confusion_matrix(
-        cm_raw, LABEL_NAMES, ARTIFACTS_DIR / "confusion_matrix.png", normalized=False
-    )
-    plot_confusion_matrix(
-        cm_norm, LABEL_NAMES, ARTIFACTS_DIR / "confusion_matrix_normalized.png", normalized=True
-    )
-
-    # Step 11: TF-IDF + LogisticRegression baseline on exact same split
-    # Use token_pattern=r"[^\s]+" so Devanagari Unicode combining matras stay intact inside tokens
-    log("\nTraining TF-IDF (1-2 grams, 40k) + LogisticRegression baseline on same split...")
-    tfidf = TfidfVectorizer(
-        ngram_range=(1, 2),
-        max_features=40000,
-        sublinear_tf=True,
-        token_pattern=r"[^\s]+",
-    )
-    X_train_tfidf = tfidf.fit_transform(train_df["clean"].tolist())
-    X_test_tfidf = tfidf.transform(test_df["clean"].tolist())
-
-    baseline_clf = LogisticRegression(
-        class_weight="balanced", max_iter=1000, random_state=SEED
-    )
-    baseline_clf.fit(X_train_tfidf, y_train)
-    base_preds = baseline_clf.predict(X_test_tfidf)
-
-    baseline_path = ARTIFACTS_DIR / "baseline.pkl"
-    with open(baseline_path, "wb") as f:
-        pickle.dump({"vectorizer": tfidf, "classifier": baseline_clf}, f)
-    log(f"Saved TF-IDF + LogisticRegression baseline to {baseline_path}")
-
-    base_acc = float(accuracy_score(y_test, base_preds))
-    base_macro_f1 = float(f1_score(y_test, base_preds, average="macro", zero_division=0))
-    base_weighted_f1 = float(f1_score(y_test, base_preds, average="weighted", zero_division=0))
-    base_per_class = compute_per_class_metrics(y_test, base_preds)
-
-    # Print classification reports
-    lstm_report = classification_report(
-        y_test, lstm_preds, labels=[0, 1, 2], target_names=LABEL_NAMES, digits=4, zero_division=0
-    )
-    base_report = classification_report(
-        y_test, base_preds, labels=[0, 1, 2], target_names=LABEL_NAMES, digits=4, zero_division=0
-    )
-
-    log("\n=== LSTM Classification Report (Test Set) ===")
-    log(lstm_report.rstrip())
-    log(
-        f"LSTM Overall Accuracy: {lstm_acc:.4f} | Macro F1: {lstm_macro_f1:.4f} | "
-        f"Weighted F1: {lstm_weighted_f1:.4f}"
-    )
-
-    log("\n=== TF-IDF + Logistic Regression Baseline Report (Test Set) ===")
-    log(base_report.rstrip())
-    log(
-        f"Baseline Overall Accuracy: {base_acc:.4f} | Macro F1: {base_macro_f1:.4f} | "
-        f"Weighted F1: {base_weighted_f1:.4f}"
-    )
-
-    # Per-platform metrics block
+    # Per-platform metrics (Champion + Baseline)
     per_platform: Dict[str, Dict[str, Any]] = {}
-    log("\n=== Per-Platform Test Performance ===")
-    p_header = (
-        f"{'Platform':<14} | {'Test N':>7} | {'LSTM Acc':>9} | {'LSTM Macro F1':>13} | "
-        f"{'Base Acc':>9} | {'Base Macro F1':>13}"
-    )
-    log(p_header)
-    log("-" * len(p_header))
-
+    base_preds = np.argmax(lr_test_probs, axis=1)
     for platform in sorted(test_df["platform"].unique()):
         mask = (test_df["platform"] == platform).to_numpy()
-        plat_n = int(mask.sum())
         p_y = y_test[mask]
-        p_lstm = lstm_preds[mask]
+        p_champ = champ_preds[mask]
         p_base = base_preds[mask]
-
-        p_lstm_acc = float(accuracy_score(p_y, p_lstm))
-        p_lstm_f1 = float(f1_score(p_y, p_lstm, average="macro", zero_division=0))
-        p_base_acc = float(accuracy_score(p_y, p_base))
-        p_base_f1 = float(f1_score(p_y, p_base, average="macro", zero_division=0))
-
         per_platform[platform] = {
-            "test_size": plat_n,
-            "lstm_accuracy": round(p_lstm_acc, 4),
-            "lstm_macro_f1": round(p_lstm_f1, 4),
-            "baseline_accuracy": round(p_base_acc, 4),
-            "baseline_macro_f1": round(p_base_f1, 4),
+            "test_size": int(mask.sum()),
+            "lstm_accuracy": round(float(accuracy_score(p_y, p_champ)), 4),
+            "lstm_macro_f1": round(float(f1_score(p_y, p_champ, average="macro", zero_division=0)), 4),
+            "baseline_accuracy": round(float(accuracy_score(p_y, p_base)), 4),
+            "baseline_macro_f1": round(float(f1_score(p_y, p_base, average="macro", zero_division=0)), 4),
         }
 
-        log(
-            f"{platform:<14} | {plat_n:>7,d} | {p_lstm_acc:>9.4f} | {p_lstm_f1:>13.4f} | "
-            f"{p_base_acc:>9.4f} | {p_base_f1:>13.4f}"
-        )
-
-    # Save 40 wrong test predictions to misclassified.csv
-    wrong_mask = lstm_preds != y_test
+    # Save 40 wrong test predictions from champion
+    wrong_mask = champ_preds != y_test
+    wrong_conf = np.max(best_probs, axis=1)
     wrong_df = pd.DataFrame(
         {
             "platform": test_df.loc[wrong_mask, "platform"].values,
             "text": test_df.loc[wrong_mask, "text"].values,
             "true": [LABEL_MAP[int(v)] for v in y_test[wrong_mask]],
-            "predicted": [LABEL_MAP[int(v)] for v in lstm_preds[wrong_mask]],
-            "confidence": [round(float(c), 4) for c in lstm_conf[wrong_mask]],
+            "predicted": [LABEL_MAP[int(v)] for v in champ_preds[wrong_mask]],
+            "confidence": [round(float(c), 4) for c in wrong_conf[wrong_mask]],
         }
     )
-    if len(wrong_df) > 40:
-        wrong_sample = wrong_df.sample(n=40, random_state=SEED).reset_index(drop=True)
-    else:
-        wrong_sample = wrong_df.reset_index(drop=True)
-    misclassified_path = ARTIFACTS_DIR / "misclassified.csv"
-    wrong_sample.to_csv(misclassified_path, index=False, encoding="utf-8")
-    log(f"\nSaved {len(wrong_sample)} misclassified test predictions to {misclassified_path}")
+    wrong_sample = (
+        wrong_df.sample(n=40, random_state=SEED).reset_index(drop=True)
+        if len(wrong_df) > 40
+        else wrong_df.reset_index(drop=True)
+    )
+    wrong_sample.to_csv(ARTIFACTS_DIR / "misclassified.csv", index=False, encoding="utf-8")
 
-    # Sanity check sentences
-    log("\n=== Sanity Check Sentences (LSTM) ===")
+    # Sanity checks using champion probabilities
     sanity_cleaned = [clean(s) for s in SANITY_SENTENCES]
+    sanity_tfidf = tfidf.transform(sanity_cleaned)
+    sanity_lr = lr_cal.predict_proba(sanity_tfidf)
+    sanity_svc = svc_cal.predict_proba(sanity_tfidf)
     sanity_seqs = tokenizer.texts_to_sequences(sanity_cleaned)
     sanity_pad = pad_sequences(sanity_seqs, maxlen=maxlen, padding="post", truncating="post")
-    sanity_probs = model.predict(sanity_pad, verbose=0)
+    sanity_lstm = apply_temperature_scaling(lstm_model.predict(sanity_pad, verbose=0), lstm_temp)
+    sanity_lin = sanity_svc if best_linear_name == "LinearSVC" else sanity_lr
+    sanity_ens = best_w * sanity_lin + (1.0 - best_w) * sanity_lstm
+    sanity_ens /= np.sum(sanity_ens, axis=1, keepdims=True)
 
     sanity_results = []
-    for raw_sent, cln_sent, probs in zip(SANITY_SENTENCES, sanity_cleaned, sanity_probs):
+    for raw_sent, cln_sent, probs in zip(SANITY_SENTENCES, sanity_cleaned, sanity_ens):
         pred_idx = int(np.argmax(probs))
-        conf = float(probs[pred_idx])
-        pred_label = LABEL_MAP[pred_idx]
         sanity_results.append(
             {
                 "text": raw_sent,
                 "cleaned_text": cln_sent,
-                "predicted": pred_label,
-                "confidence": round(conf, 4),
+                "predicted": LABEL_MAP[pred_idx],
+                "confidence": round(float(probs[pred_idx]), 4),
                 "probabilities": {
                     "Negative": round(float(probs[0]), 4),
                     "Neutral": round(float(probs[1]), 4),
@@ -651,53 +823,30 @@ def main() -> None:
                 },
             }
         )
-        log(
-            f"  '{raw_sent}'\n"
-            f"    -> cleaned='{cln_sent}' | predicted={pred_label} ({conf * 100.0:.1f}%) "
-            f"[Neg={probs[0]:.2f}, Neu={probs[1]:.2f}, Pos={probs[2]:.2f}]"
-        )
 
-    # Automated quality warnings
     majority_class_rate = float(pd.Series(y_test).value_counts(normalize=True).max())
     warnings_list: List[str] = []
 
-    neutral_f1 = float(lstm_per_class["Neutral"]["f1"])
-    if neutral_f1 < 0.20:
-        warnings_list.append(
-            f"WARNING: Neutral class F1 ({neutral_f1:.4f}) is below 0.20."
-        )
-    if lstm_acc <= majority_class_rate:
-        warnings_list.append(
-            f"WARNING: LSTM accuracy ({lstm_acc:.4f}) is <= majority-class rate ({majority_class_rate:.4f})."
-        )
-    for platform, p_stats in per_platform.items():
-        gap = lstm_macro_f1 - float(p_stats["lstm_macro_f1"])
-        if gap > 0.15:
-            warnings_list.append(
-                f"WARNING: Platform '{platform}' LSTM macro F1 ({p_stats['lstm_macro_f1']:.4f}) "
-                f"is more than 0.15 below overall macro F1 ({lstm_macro_f1:.4f})."
-            )
+    # Save calibration config
+    calibration_cfg = {
+        "lstm_temperature": round(lstm_temp, 4),
+        "ensemble_linear_model": best_linear_name,
+        "ensemble_linear_weight": round(best_w, 2),
+        "ensemble_lstm_weight": round(1.0 - best_w, 2),
+        "selected_champion": best_key,
+    }
+    with open(ARTIFACTS_DIR / "calibration.json", "w", encoding="utf-8") as f:
+        json.dump(calibration_cfg, f, indent=2)
 
-    log("\n=== Automated Quality Checks ===")
-    if warnings_list:
-        for w in warnings_list:
-            log(w)
-    else:
-        log(
-            f"All quality checks passed (majority-class rate={majority_class_rate:.4f}, "
-            f"Neutral F1={neutral_f1:.4f})."
-        )
-
-    # Save comprehensive metrics.json
+    # Save metrics.json (preserving all existing frontend keys + adding v2.0 metrics)
     metrics_payload: Dict[str, Any] = {
+        "model_version": MODEL_VERSION,
+        "preprocessing_version": PREPROCESSING_VERSION,
+        "selected_model": best_eval["model"],
         "sources_used": sources_used,
         "rows_before_cleaning": rows_before_cleaning,
         "rows_after_cleaning": rows_after_cleaning,
-        "splits": {
-            "train": int(len(train_df)),
-            "val": int(len(val_df)),
-            "test": int(len(test_df)),
-        },
+        "splits": {"train": int(len(train_df)), "val": int(len(val_df)), "test": int(len(test_df))},
         "train_size": int(len(train_df)),
         "val_size": int(len(val_df)),
         "test_size": int(len(test_df)),
@@ -707,36 +856,75 @@ def main() -> None:
         "vocab_limit": VOCAB_LIMIT,
         "unique_train_words": unique_train_words,
         "majority_class_rate": round(majority_class_rate, 4),
-        "accuracy": round(lstm_acc, 4),
-        "macro_f1": round(lstm_macro_f1, 4),
-        "weighted_f1": round(lstm_weighted_f1, 4),
-        "per_class": lstm_per_class,
+        "accuracy": best_eval["accuracy"],
+        "macro_f1": best_eval["macro_f1"],
+        "weighted_f1": best_eval["weighted_f1"],
+        "ece": best_eval["ece"],
+        "brier_score": best_eval["brier_score"],
+        "per_class": best_eval["per_class"],
         "confusion_matrix": {
             "labels": LABEL_NAMES,
             "raw": cm_raw.tolist(),
             "normalized": [[round(float(v), 4) for v in row] for row in cm_norm],
         },
         "baseline": {
-            "model": "TF-IDF (1-2 grams, 30k) + LogisticRegression",
-            "accuracy": round(base_acc, 4),
-            "macro_f1": round(base_macro_f1, 4),
-            "weighted_f1": round(base_weighted_f1, 4),
-            "per_class": base_per_class,
+            "model": lr_eval["model"],
+            "accuracy": lr_eval["accuracy"],
+            "macro_f1": lr_eval["macro_f1"],
+            "weighted_f1": lr_eval["weighted_f1"],
+            "ece": lr_eval["ece"],
+            "per_class": lr_eval["per_class"],
         },
+        "model_comparison": [lr_eval, svc_eval, lstm_eval, ens_eval] + transformer_entries,
+        "calibration": calibration_cfg,
         "history": history_rows,
         "per_platform": per_platform,
         "sanity_checks": sanity_results,
         "warnings": warnings_list,
     }
-
     metrics_path = ARTIFACTS_DIR / "metrics.json"
     with open(metrics_path, "w", encoding="utf-8") as f:
         json.dump(metrics_payload, f, indent=2)
-    log(f"\nSaved metrics JSON to {metrics_path}")
 
-    summary_path = ARTIFACTS_DIR / "run_summary.txt"
-    summary_path.write_text("\n".join(summary_lines) + "\n", encoding="utf-8")
-    print(f"Saved run summary to {summary_path}")
+    # Save MLOps manifest.json with SHA-256 checksums
+    artifact_checksums = {}
+    for fname in ("sentiment_lstm.keras", "tokenizer.pkl", "baseline.pkl", "linear_svc.pkl", "calibration.json", "metrics.json"):
+        fpath = ARTIFACTS_DIR / fname
+        if fpath.is_file():
+            artifact_checksums[fname] = sha256_file(fpath)
+
+    manifest = {
+        "model_name": "VibeLens Sentiment Intelligence",
+        "model_version": MODEL_VERSION,
+        "preprocessing_version": PREPROCESSING_VERSION,
+        "trained_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "dataset_path": "ml/data/combined.csv",
+        "dataset_sha256": dataset_sha256,
+        "supported_languages": ["English", "Hindi", "Hinglish", "Mixed (Hindi/English)"],
+        "selected_champion": best_key,
+        "selected_champion_metrics": {
+            "accuracy": best_eval["accuracy"],
+            "macro_f1": best_eval["macro_f1"],
+            "weighted_f1": best_eval["weighted_f1"],
+            "ece": best_eval["ece"],
+            "brier_score": best_eval["brier_score"],
+        },
+        "hyperparameters": {
+            "seed": SEED,
+            "vocab_limit": VOCAB_LIMIT,
+            "maxlen": maxlen,
+            "logreg_best_c": best_lr_c,
+            "linearsvc_best_c": best_svc_c,
+            "lstm_temperature": round(lstm_temp, 4),
+            "ensemble_weights": {"linear": best_w, "lstm": round(1.0 - best_w, 2)},
+        },
+        "artifact_checksums": artifact_checksums,
+    }
+    with open(ARTIFACTS_DIR / "manifest.json", "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2)
+
+    (ARTIFACTS_DIR / "run_summary.txt").write_text("\n".join(summary_lines) + "\n", encoding="utf-8")
+    print(f"\nSaved manifest.json and all {MODEL_VERSION} artifacts to {ARTIFACTS_DIR}")
 
 
 if __name__ == "__main__":

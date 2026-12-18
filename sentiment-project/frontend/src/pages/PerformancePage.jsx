@@ -711,6 +711,83 @@ export default function PerformancePage({ onApiStatusChange }) {
         </div>
       </section>
 
+      {/* Multi-Model Benchmark & Calibration (v2.0.0) */}
+      {Array.isArray(metrics.model_comparison) && metrics.model_comparison.length > 0 && (
+        <section className="editorial-card overflow-hidden">
+          <div className="p-4 sm:p-6 border-b border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-bold tracking-tight text-2xl text-[#F1F5F9]">
+                Multi-Model Benchmark &amp; Calibration ({metrics.model_version || "v2.0.0"})
+              </h2>
+              <p className="text-xs text-[#94A3B8] mt-1">
+                Identical stratified test split ({metrics.splits?.test?.toLocaleString()} comments). ECE &amp; Brier Score measure probability calibration quality.
+              </p>
+            </div>
+            {typeof metrics.ece === "number" && (
+              <span className="px-3 py-1 rounded-full bg-[#22C55E]/15 border border-[#22C55E]/30 text-xs font-mono text-[#4ADE80]">
+                Champion ECE: {metrics.ece.toFixed(4)}
+              </span>
+            )}
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead className="bg-[#1E293B]/75 border-b border-slate-700/60 font-mono text-[11px] uppercase text-[#94A3B8]">
+                <tr>
+                  <th className="py-3 px-4">Model</th>
+                  <th className="py-3 px-3 text-right">Accuracy</th>
+                  <th className="py-3 px-3 text-right">Macro F1</th>
+                  <th className="py-3 px-3 text-right">ECE</th>
+                  <th className="py-3 px-3 text-right">Brier</th>
+                  <th className="py-3 px-4 text-right">Latency (ms)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-700/40 font-mono text-[#F1F5F9]">
+                {metrics.model_comparison.map((row) => (
+                  <tr key={row.model}>
+                    <td className="py-3 px-4 font-sans font-medium">
+                      {row.model}
+                      {row.status !== "evaluated" && (
+                        <span className="block text-[11px] font-normal text-[#94A3B8] mt-0.5">
+                          {row.reason}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-3 text-right">
+                      {typeof row.accuracy === "number" ? `${(row.accuracy * 100).toFixed(2)}%` : "—"}
+                    </td>
+                    <td className="py-3 px-3 text-right font-semibold">
+                      {typeof row.macro_f1 === "number" ? row.macro_f1.toFixed(4) : "—"}
+                    </td>
+                    <td className="py-3 px-3 text-right">
+                      {typeof row.ece === "number" ? row.ece.toFixed(4) : "—"}
+                    </td>
+                    <td className="py-3 px-3 text-right">
+                      {typeof row.brier_score === "number" ? row.brier_score.toFixed(4) : "—"}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      {typeof row.latency_ms_per_comment === "number" ? row.latency_ms_per_comment.toFixed(3) : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="p-4 sm:p-6 border-t border-slate-700/50 bg-[#0B0E14]/40">
+            <p className="text-xs font-mono uppercase tracking-[0.06em] text-[#A3B3C6] mb-3">
+              Confidence Reliability Diagram
+            </p>
+            <img
+              src={getArtifactUrl("calibration_curve.png")}
+              alt="Confidence reliability diagram comparing calibrated models"
+              className="w-full max-w-xl rounded-xl border border-white/10"
+              loading="lazy"
+            />
+          </div>
+        </section>
+      )}
+
       {/* Per-Class & Per-Platform Tables */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
         <section className="editorial-card overflow-hidden">

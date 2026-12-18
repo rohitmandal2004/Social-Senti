@@ -751,6 +751,16 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                         className="!py-0.5 !px-2 !text-[11px]"
                       />
                     )}
+                    {result.language && (
+                      <span className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-mono text-[#CBD5E1]">
+                        {result.language}
+                      </span>
+                    )}
+                    {result.model_version && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#38BDF8]/10 border border-[#38BDF8]/25 text-[11px] font-mono text-[#38BDF8]">
+                        {result.model_version}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <ConfidenceGauge
@@ -759,10 +769,14 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                 />
               </div>
 
-              {result.low_confidence && (
-                <div className="rounded-xl border border-[#FFA97B] bg-[#FFA97B]/30 px-3.5 py-2 text-xs text-[#FBBF24]">
-                  <span className="font-semibold">Model is unsure:</span> Top
-                  probability is under 50% (ambiguous or mixed phrasing).
+              {(result.low_confidence || result.ood_detected) && (
+                <div className="rounded-xl border border-[#FFA97B] bg-[#FFA97B]/20 px-3.5 py-2 text-xs text-[#FBBF24]">
+                  <span className="font-semibold">
+                    {result.ood_detected ? "Out-of-distribution / Unsupported input:" : "Model is unsure:"}
+                  </span>{" "}
+                  {result.ood_detected
+                    ? "This text contains an unsupported script or zero in-vocabulary tokens; confidence is calibrated accordingly."
+                    : "Top class probability or margin is low (ambiguous or mixed phrasing)."}
                 </div>
               )}
 
@@ -843,14 +857,58 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                 </div>
               )}
 
-              {/* 4. Concise "Why this result?" Explanation (strictly from available result data) */}
-              <div className="glass-well rounded-xl px-3.5 py-2.5 space-y-1">
-                <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6] font-semibold">
-                  Why this result?
-                </p>
+              {/* 4. Concise "Why this result?" Explanation + Token Attributions + Download */}
+              <div className="glass-well rounded-xl px-3.5 py-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#A3B3C6] font-semibold">
+                    Why this result?
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const blob = new Blob([JSON.stringify(result, null, 2)], {
+                        type: "application/json",
+                      });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `vibelens-analysis-${result.label?.toLowerCase() || "result"}.json`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-mono text-[#E2E8F0] transition-colors"
+                  >
+                    Download JSON
+                  </button>
+                </div>
                 <p className="text-xs text-[#E2E8F0] leading-relaxed">
                   {buildResultExplanation(result, cleanedTokens)}
                 </p>
+                {Array.isArray(result.attributions) && result.attributions.length > 0 && (
+                  <div className="pt-1 space-y-1.5">
+                    <div className="flex flex-wrap gap-1.5">
+                      {result.attributions.map((attr, idx) => (
+                        <span
+                          key={`${attr.token}-${idx}`}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono border ${
+                            attr.direction === "supports"
+                              ? "bg-[#22C55E]/10 border-[#22C55E]/30 text-[#4ADE80]"
+                              : "bg-[#FF1244]/10 border-[#FF1244]/30 text-[#FB7185]"
+                          }`}
+                        >
+                          <span>{attr.token}</span>
+                          <span className="opacity-80">
+                            {attr.impact >= 0 ? "+" : ""}
+                            {Number(attr.impact).toFixed(2)}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                    <p className="text-[10px] font-mono text-[#94A3B8]">
+                      Token attributions show linear TF-IDF association with the predicted class, not causal proof.
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* 5. Expandable Technical Diagnostics (tokens, A/B delta, metadata) */}

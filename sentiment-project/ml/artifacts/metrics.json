@@ -1,4 +1,7 @@
 {
+  "model_version": "v2.0.0",
+  "preprocessing_version": "v2.0",
+  "selected_model": "Calibrated Ensemble (0.8 LogisticRegression + 0.2 Bi-LSTM)",
   "sources_used": [
     {
       "platform": "Hindi",
@@ -7,30 +10,30 @@
     },
     {
       "platform": "Hinglish-YT",
-      "rows_before_cleaning": 3181,
-      "rows_after_cleaning": 3175
+      "rows_before_cleaning": 3180,
+      "rows_after_cleaning": 3173
     },
     {
       "platform": "Twitter",
       "rows_before_cleaning": 20000,
-      "rows_after_cleaning": 19970
+      "rows_after_cleaning": 19978
     },
     {
       "platform": "YouTube",
       "rows_before_cleaning": 19319,
-      "rows_after_cleaning": 19265
+      "rows_after_cleaning": 19269
     }
   ],
-  "rows_before_cleaning": 44997,
-  "rows_after_cleaning": 44890,
+  "rows_before_cleaning": 44996,
+  "rows_after_cleaning": 44900,
   "splits": {
-    "train": 32320,
+    "train": 32328,
     "val": 3592,
-    "test": 8978
+    "test": 8980
   },
-  "train_size": 32320,
+  "train_size": 32328,
   "val_size": 3592,
-  "test_size": 8978,
+  "test_size": 8980,
   "platform_label_counts": {
     "Hindi": {
       "Negative": 351,
@@ -39,50 +42,52 @@
       "total": 2480
     },
     "Hinglish-YT": {
-      "Negative": 1417,
-      "Neutral": 767,
+      "Negative": 1416,
+      "Neutral": 766,
       "Positive": 991,
-      "total": 3175
+      "total": 3173
     },
     "Twitter": {
-      "Negative": 3793,
-      "Neutral": 9155,
+      "Negative": 3795,
+      "Neutral": 9161,
       "Positive": 7022,
-      "total": 19970
+      "total": 19978
     },
     "YouTube": {
-      "Negative": 6718,
+      "Negative": 6717,
       "Neutral": 6113,
-      "Positive": 6434,
-      "total": 19265
+      "Positive": 6439,
+      "total": 19269
     }
   },
   "maxlen": 27,
-  "vocab_size": 25000,
-  "vocab_limit": 25000,
-  "unique_train_words": 38056,
-  "majority_class_rate": 0.3791,
-  "accuracy": 0.6275,
-  "macro_f1": 0.6258,
-  "weighted_f1": 0.6277,
+  "vocab_size": 30000,
+  "vocab_limit": 30000,
+  "unique_train_words": 37918,
+  "majority_class_rate": 0.3792,
+  "accuracy": 0.6511,
+  "macro_f1": 0.651,
+  "weighted_f1": 0.6517,
+  "ece": 0.0294,
+  "brier_score": 0.4628,
   "per_class": {
     "Negative": {
-      "precision": 0.5974,
-      "recall": 0.5892,
-      "f1": 0.5933,
+      "precision": 0.6057,
+      "recall": 0.6568,
+      "f1": 0.6302,
       "support": 2456
     },
     "Neutral": {
-      "precision": 0.6016,
-      "recall": 0.6175,
-      "f1": 0.6095,
-      "support": 3404
+      "precision": 0.6303,
+      "recall": 0.62,
+      "f1": 0.6251,
+      "support": 3405
     },
     "Positive": {
-      "precision": 0.6809,
-      "recall": 0.6687,
-      "f1": 0.6748,
-      "support": 3118
+      "precision": 0.7153,
+      "recall": 0.6807,
+      "f1": 0.6976,
+      "support": 3119
     }
   },
   "confusion_matrix": {
@@ -93,127 +98,273 @@
     ],
     "raw": [
       [
-        1447,
-        722,
-        287
+        1613,
+        589,
+        254
       ],
       [
-        612,
-        2102,
-        690
+        703,
+        2111,
+        591
       ],
       [
-        363,
-        670,
-        2085
+        347,
+        649,
+        2123
       ]
     ],
     "normalized": [
       [
-        0.5892,
-        0.294,
-        0.1169
+        0.6568,
+        0.2398,
+        0.1034
       ],
       [
-        0.1798,
-        0.6175,
-        0.2027
+        0.2065,
+        0.62,
+        0.1736
       ],
       [
-        0.1164,
-        0.2149,
-        0.6687
+        0.1113,
+        0.2081,
+        0.6807
       ]
     ]
   },
   "baseline": {
-    "model": "TF-IDF (1-2 grams, 30k) + LogisticRegression",
-    "accuracy": 0.635,
-    "macro_f1": 0.6351,
-    "weighted_f1": 0.6355,
+    "model": "TF-IDF (Word+Char) + LogisticRegression (C=0.5, Calibrated)",
+    "accuracy": 0.6494,
+    "macro_f1": 0.648,
+    "weighted_f1": 0.6495,
+    "ece": 0.0238,
     "per_class": {
       "Negative": {
-        "precision": 0.589,
-        "recall": 0.6523,
-        "f1": 0.619,
+        "precision": 0.6192,
+        "recall": 0.6177,
+        "f1": 0.6184,
         "support": 2456
       },
       "Neutral": {
-        "precision": 0.6192,
-        "recall": 0.6028,
-        "f1": 0.6109,
-        "support": 3404
+        "precision": 0.6234,
+        "recall": 0.6261,
+        "f1": 0.6248,
+        "support": 3405
       },
       "Positive": {
-        "precision": 0.6953,
-        "recall": 0.6565,
-        "f1": 0.6754,
-        "support": 3118
+        "precision": 0.7019,
+        "recall": 0.6999,
+        "f1": 0.7009,
+        "support": 3119
       }
     }
+  },
+  "model_comparison": [
+    {
+      "model": "TF-IDF (Word+Char) + LogisticRegression (C=0.5, Calibrated)",
+      "status": "evaluated",
+      "accuracy": 0.6494,
+      "precision_macro": 0.6482,
+      "recall_macro": 0.6479,
+      "macro_f1": 0.648,
+      "weighted_f1": 0.6495,
+      "ece": 0.0238,
+      "brier_score": 0.4654,
+      "latency_ms_per_comment": 0.001,
+      "artifact_size_mb": 4.75,
+      "per_class": {
+        "Negative": {
+          "precision": 0.6192,
+          "recall": 0.6177,
+          "f1": 0.6184,
+          "support": 2456
+        },
+        "Neutral": {
+          "precision": 0.6234,
+          "recall": 0.6261,
+          "f1": 0.6248,
+          "support": 3405
+        },
+        "Positive": {
+          "precision": 0.7019,
+          "recall": 0.6999,
+          "f1": 0.7009,
+          "support": 3119
+        }
+      }
+    },
+    {
+      "model": "TF-IDF (Word+Char) + LinearSVC (C=0.1, Calibrated)",
+      "status": "evaluated",
+      "accuracy": 0.6474,
+      "precision_macro": 0.6467,
+      "recall_macro": 0.6446,
+      "macro_f1": 0.6456,
+      "weighted_f1": 0.6474,
+      "ece": 0.0196,
+      "brier_score": 0.4631,
+      "latency_ms_per_comment": 0.001,
+      "artifact_size_mb": 4.75,
+      "per_class": {
+        "Negative": {
+          "precision": 0.6221,
+          "recall": 0.6018,
+          "f1": 0.6118,
+          "support": 2456
+        },
+        "Neutral": {
+          "precision": 0.6176,
+          "recall": 0.6352,
+          "f1": 0.6263,
+          "support": 3405
+        },
+        "Positive": {
+          "precision": 0.7005,
+          "recall": 0.6967,
+          "f1": 0.6986,
+          "support": 3119
+        }
+      }
+    },
+    {
+      "model": "Bi-LSTM (Dual-Pool, T=1.02 Calibrated)",
+      "status": "evaluated",
+      "accuracy": 0.6256,
+      "precision_macro": 0.6402,
+      "recall_macro": 0.6377,
+      "macro_f1": 0.6273,
+      "weighted_f1": 0.6264,
+      "ece": 0.0157,
+      "brier_score": 0.4911,
+      "latency_ms_per_comment": 0.085,
+      "artifact_size_mb": 45.32,
+      "per_class": {
+        "Negative": {
+          "precision": 0.5271,
+          "recall": 0.7655,
+          "f1": 0.6243,
+          "support": 2456
+        },
+        "Neutral": {
+          "precision": 0.635,
+          "recall": 0.5559,
+          "f1": 0.5929,
+          "support": 3405
+        },
+        "Positive": {
+          "precision": 0.7586,
+          "recall": 0.5915,
+          "f1": 0.6647,
+          "support": 3119
+        }
+      }
+    },
+    {
+      "model": "Calibrated Ensemble (0.8 LogisticRegression + 0.2 Bi-LSTM)",
+      "status": "evaluated",
+      "accuracy": 0.6511,
+      "precision_macro": 0.6504,
+      "recall_macro": 0.6525,
+      "macro_f1": 0.651,
+      "weighted_f1": 0.6517,
+      "ece": 0.0294,
+      "brier_score": 0.4628,
+      "latency_ms_per_comment": 0.086,
+      "artifact_size_mb": 54.83,
+      "per_class": {
+        "Negative": {
+          "precision": 0.6057,
+          "recall": 0.6568,
+          "f1": 0.6302,
+          "support": 2456
+        },
+        "Neutral": {
+          "precision": 0.6303,
+          "recall": 0.62,
+          "f1": 0.6251,
+          "support": 3405
+        },
+        "Positive": {
+          "precision": 0.7153,
+          "recall": 0.6807,
+          "f1": 0.6976,
+          "support": 3119
+        }
+      }
+    },
+    {
+      "model": "DistilBERT (distilbert-base-multilingual-cased)",
+      "checkpoint": "distilbert-base-multilingual-cased",
+      "status": "not_evaluated_env_constraint",
+      "reason": "torch/transformers packages are not installed in runtime and 512MB container RAM cannot host transformer weights in free-tier production."
+    },
+    {
+      "model": "XLM-RoBERTa (xlm-roberta-base)",
+      "checkpoint": "xlm-roberta-base",
+      "status": "not_evaluated_env_constraint",
+      "reason": "torch/transformers packages are not installed in runtime and 512MB container RAM cannot host transformer weights in free-tier production."
+    }
+  ],
+  "calibration": {
+    "lstm_temperature": 1.0178,
+    "ensemble_linear_model": "LogisticRegression",
+    "ensemble_linear_weight": 0.8,
+    "ensemble_lstm_weight": 0.2,
+    "selected_champion": "calibrated_ensemble"
   },
   "history": [
     {
       "epoch": 1,
-      "loss": 0.9079,
-      "accuracy": 0.5688,
-      "val_loss": 0.8045,
-      "val_accuracy": 0.632,
-      "learning_rate": 0.0010000000474974513
+      "loss": 0.9162,
+      "accuracy": 0.5559,
+      "val_loss": 0.8312,
+      "val_accuracy": 0.6194,
+      "learning_rate": 0.0012000000569969416
     },
     {
       "epoch": 2,
-      "loss": 0.6767,
-      "accuracy": 0.7143,
-      "val_loss": 0.8352,
-      "val_accuracy": 0.6381,
-      "learning_rate": 0.0010000000474974513
+      "loss": 0.6672,
+      "accuracy": 0.7197,
+      "val_loss": 0.8757,
+      "val_accuracy": 0.6322,
+      "learning_rate": 0.0012000000569969416
     },
     {
       "epoch": 3,
-      "loss": 0.4981,
-      "accuracy": 0.8039,
-      "val_loss": 0.9571,
-      "val_accuracy": 0.6303,
-      "learning_rate": 0.0005000000237487257
-    },
-    {
-      "epoch": 4,
-      "loss": 0.3953,
-      "accuracy": 0.8495,
-      "val_loss": 1.0861,
-      "val_accuracy": 0.6231,
-      "learning_rate": 0.0002500000118743628
+      "loss": 0.4611,
+      "accuracy": 0.8225,
+      "val_loss": 1.0178,
+      "val_accuracy": 0.6178,
+      "learning_rate": 0.0006000000284984708
     }
   ],
   "per_platform": {
     "Hindi": {
       "test_size": 496,
-      "lstm_accuracy": 0.7056,
-      "lstm_macro_f1": 0.6301,
-      "baseline_accuracy": 0.6653,
-      "baseline_macro_f1": 0.6198
+      "lstm_accuracy": 0.7036,
+      "lstm_macro_f1": 0.6578,
+      "baseline_accuracy": 0.7097,
+      "baseline_macro_f1": 0.6609
     },
     "Hinglish-YT": {
       "test_size": 634,
-      "lstm_accuracy": 0.6404,
-      "lstm_macro_f1": 0.6085,
-      "baseline_accuracy": 0.6656,
-      "baseline_macro_f1": 0.633
+      "lstm_accuracy": 0.6909,
+      "lstm_macro_f1": 0.6578,
+      "baseline_accuracy": 0.6956,
+      "baseline_macro_f1": 0.6689
     },
     "Twitter": {
-      "test_size": 3994,
-      "lstm_accuracy": 0.6214,
-      "lstm_macro_f1": 0.5968,
-      "baseline_accuracy": 0.6267,
-      "baseline_macro_f1": 0.6063
+      "test_size": 3995,
+      "lstm_accuracy": 0.6385,
+      "lstm_macro_f1": 0.6181,
+      "baseline_accuracy": 0.6431,
+      "baseline_macro_f1": 0.6189
     },
     "YouTube": {
-      "test_size": 3854,
-      "lstm_accuracy": 0.6217,
-      "lstm_macro_f1": 0.6196,
-      "baseline_accuracy": 0.6347,
-      "baseline_macro_f1": 0.6304
+      "test_size": 3855,
+      "lstm_accuracy": 0.6508,
+      "lstm_macro_f1": 0.6467,
+      "baseline_accuracy": 0.6407,
+      "baseline_macro_f1": 0.6374
     }
   },
   "sanity_checks": [
@@ -221,66 +372,121 @@
       "text": "this is good",
       "cleaned_text": "good",
       "predicted": "Positive",
-      "confidence": 0.7651,
+      "confidence": 0.8694,
       "probabilities": {
-        "Negative": 0.102,
-        "Neutral": 0.1329,
-        "Positive": 0.7651
+        "Negative": 0.042,
+        "Neutral": 0.0886,
+        "Positive": 0.8694
       }
     },
     {
       "text": "this is not good",
       "cleaned_text": "not_good",
-      "predicted": "Positive",
-      "confidence": 0.4323,
+      "predicted": "Negative",
+      "confidence": 0.7782,
       "probabilities": {
-        "Negative": 0.3808,
-        "Neutral": 0.1869,
-        "Positive": 0.4323
+        "Negative": 0.7782,
+        "Neutral": 0.1213,
+        "Positive": 0.1005
       }
     },
     {
       "text": "this is bad",
       "cleaned_text": "bad",
       "predicted": "Negative",
-      "confidence": 0.6104,
+      "confidence": 0.781,
       "probabilities": {
-        "Negative": 0.6104,
-        "Neutral": 0.2732,
-        "Positive": 0.1164
+        "Negative": 0.781,
+        "Neutral": 0.1924,
+        "Positive": 0.0265
       }
     },
     {
       "text": "this is not bad",
       "cleaned_text": "not_bad",
       "predicted": "Negative",
-      "confidence": 0.7646,
+      "confidence": 0.6532,
       "probabilities": {
-        "Negative": 0.7646,
-        "Neutral": 0.1872,
-        "Positive": 0.0482
+        "Negative": 0.6532,
+        "Neutral": 0.2627,
+        "Positive": 0.0841
       }
     },
     {
       "text": "worked first try, you're a legend",
       "cleaned_text": "worked first try legend",
       "predicted": "Positive",
-      "confidence": 0.508,
+      "confidence": 0.4197,
       "probabilities": {
-        "Negative": 0.1558,
-        "Neutral": 0.3362,
-        "Positive": 0.508
+        "Negative": 0.2685,
+        "Neutral": 0.3118,
+        "Positive": 0.4197
       }
     },
     {
       "text": "what song is playing at the start?",
       "cleaned_text": "song playing start question_mark",
       "predicted": "Neutral",
-      "confidence": 0.7401,
+      "confidence": 0.726,
       "probabilities": {
-        "Negative": 0.15,
-        "Neutral": 0.7401,
-        "Positive": 0.11
+        "Negative": 0.2214,
+        "Neutral": 0.726,
+        "Positive": 0.0526
+      }
+    },
+    {
+      "text": "The food was delicious and delivery was very fast!",
+      "cleaned_text": "food delicious delivery fast exclaim_mark",
+      "predicted": "Positive",
+      "confidence": 0.7309,
+      "probabilities": {
+        "Negative": 0.108,
+        "Neutral": 0.1611,
+        "Positive": 0.7309
+      }
+    },
+    {
+      "text": "The delivery was extremely late and the food was cold.",
+      "cleaned_text": "delivery extremely late food cold",
+      "predicted": "Neutral",
+      "confidence": 0.4488,
+      "probabilities": {
+        "Negative": 0.4127,
+        "Neutral": 0.4488,
+        "Positive": 0.1384
+      }
+    },
+    {
+      "text": "The food arrived at 7 PM.",
+      "cleaned_text": "food arrived pm",
+      "predicted": "Neutral",
+      "confidence": 0.7677,
+      "probabilities": {
+        "Negative": 0.0722,
+        "Neutral": 0.7677,
+        "Positive": 0.1601
+      }
+    },
+    {
+      "text": "I loved the food, but the delivery was terrible.",
+      "cleaned_text": "loved food delivery terrible",
+      "predicted": "Negative",
+      "confidence": 0.6463,
+      "probabilities": {
+        "Negative": 0.6463,
+        "Neutral": 0.068,
+        "Positive": 0.2857
+      }
+    },
+    {
+      "text": "\u0935\u093e\u0939! \u0916\u093e\u0928\u093e \u092c\u0939\u0941\u0924 \u0905\u091a\u094d\u091b\u093e \u0925\u093e\u0964",
+      "cleaned_text": "\u0935\u093e\u0939 exclaim_mark \u0916\u093e\u0928\u093e \u092c\u0939\u0941\u0924 \u0905\u091a\u094d\u091b\u093e",
+      "predicted": "Positive",
+      "confidence": 0.8643,
+      "probabilities": {
+        "Negative": 0.1157,
+        "Neutral": 0.02,
+        "Positive": 0.8643
       }
     }
   ],

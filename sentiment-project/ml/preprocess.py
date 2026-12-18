@@ -19,7 +19,7 @@ Steps executed in exact order by clean(text):
 
 from pathlib import Path
 import re
-from typing import Set
+from typing import Dict, Set
 import unicodedata
 import emoji
 import nltk
@@ -166,6 +166,9 @@ _M_CONTRACTION_RE = re.compile(r"\bi'm\b")
 _D_CONTRACTION_RE = re.compile(r"'d\b")
 _REPEAT_CHARS_RE = re.compile(r"([a-z])\1{2,}")
 _QUESTION_MARK_RE = re.compile(r"\?+")
+_EXCLAIM_MARK_RE = re.compile(r"!+")
+_RATING_HIGH_RE = re.compile(r"\b(?:10/10|5/5|100%)\b")
+_RATING_LOW_RE = re.compile(r"\b(?:0/10|1/10|0/5|1/5|0%)\b")
 # Keep Latin a-z, Devanagari \u0900-\u0963 & \u0966-\u097F (strip danda \u0964-\u0965), and '_'
 _NON_LETTER_RE = re.compile(r"[^a-z\u0900-\u0963\u0966-\u097f_\s]")
 _LONE_UNDERSCORE_RE = re.compile(r"\b_+\b")
@@ -181,6 +184,88 @@ _NEGATION_TRIGGERS: Set[str] = {
     "नही",
     "मत",
 }
+_NEGATION_BRIDGE_ADVERBS: Set[str] = {
+    "very",
+    "really",
+    "so",
+    "too",
+    "that",
+    "at",
+    "bahut",
+    "bilkul",
+    "बहुत",
+    "बिल्कुल",
+}
+_SLANG_MAP: Dict[str, str] = {
+    "idk": "i do not know",
+    "tbh": "to be honest",
+    "imo": "in my opinion",
+    "imho": "in my opinion",
+    "omg": "oh my god",
+    "smh": "shaking my head",
+    "wtf": "what the hell",
+    "ngl": "not going to lie",
+    "plz": "please",
+    "pls": "please",
+    "thx": "thank",
+    "ty": "thank",
+    "luv": "love",
+    "gud": "good",
+    "wrost": "worst",
+    "awsm": "awesome",
+    "bht": "bahut",
+    "bohot": "bahut",
+    "bekaar": "bekar",
+    "mst": "mast",
+}
+_SLANG_RE = re.compile(r"\b(" + "|".join(_SLANG_MAP.keys()) + r")\b")
+_HINGLISH_MARKERS: Set[str] = {
+    "hai", "hain", "nahi", "nhi", "bahut", "bht", "mast", "bekar", "bakwas",
+    "acha", "accha", "badhiya", "bhai", "yaar", "kya", "kaise", "bhi", "toh",
+    "aur", "mein", "kar", "karo", "raha", "rahi", "kuch", "mat", "ghatiya",
+}
+_DEVANAGARI_RE = re.compile(r"[\u0900-\u097f]")
+_BENGALI_RE = re.compile(r"[\u0980-\u09ff]")
+_ARABIC_RE = re.compile(r"[\u0600-\u06ff]")
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+_CYRILLIC_RE = re.compile(r"[\u0400-\u04ff]")
+_LATIN_RE = re.compile(r"[a-zA-Z]")
+
+
+def detect_language(text: str) -> str:
+    """Detect primary language/script family for routing, diagnostics, and OOD checks."""
+    if not isinstance(text, str) or not text.strip():
+        return "Unknown"
+    n_dev = len(_DEVANAGARI_RE.findall(text))
+    n_ben = len(_BENGALI_RE.findall(text))
+    n_ara = len(_ARABIC_RE.findall(text))
+    n_cjk = len(_CJK_RE.findall(text))
+    n_cyr = len(_CYRILLIC_RE.findall(text))
+    n_lat = len(_LATIN_RE.findall(text))
+
+    if n_ben >= 2 and n_ben >= max(n_dev, n_lat) * 0.4:
+        return "Bengali (Unsupported)"
+    if n_ara >= 2 and n_ara >= max(n_dev, n_lat) * 0.4:
+        return "Arabic (Unsupported)"
+    if n_cjk >= 2 and n_cjk >= max(n_dev, n_lat) * 0.4:
+        return "CJK (Unsupported)"
+    if n_cyr >= 2 and n_cyr >= max(n_dev, n_lat) * 0.4:
+        return "Cyrillic (Unsupported)"
+
+    if n_dev >= 2 and n_lat >= 3:
+        return "Mixed (Hindi/English)"
+    if n_dev >= 2:
+        return "Hindi"
+    if n_lat >= 1:
+        words = set(re.findall(r"[a-z]+", text.lower()))
+        if len(words & _HINGLISH_MARKERS) >= 1:
+            return "Hinglish"
+        return "English"
+    return "Unknown"
+
+
+def is_supported_language(language: str) -> bool:
+    return language in {"English", "Hindi", "Hinglish", "Mixed (Hindi/English)"}
 
 
 def _normalize_demojized_match(match: re.Match) -> str:
@@ -211,8 +296,11 @@ def clean(text: str) -> str:
     s = _TIMESTAMP_RE.sub(" ", s)
     s = s.replace("#", " ")
 
-    # 4. Expand contractions: "can't" -> "can not", "won't" -> "will not", "n't" -> " not"
+    # 4. Expand slang & contractions: "can't" -> "can not", "won't" -> "will not", "n't" -> " not"
     s = s.replace("\u2019", "'").replace("\u2018", "'").replace("`", "'")
+    s = _RATING_HIGH_RE.sub(" rating_high ", s)
+    s = _RATING_LOW_RE.sub(" rating_low ", s)
+    s = _SLANG_RE.sub(lambda m: _SLANG_MAP[m.group(1)], s)
     s = _CANNOT_RE.sub("can not", s)
     s = _WONOT_RE.sub("will not", s)
     s = _SHANOT_RE.sub("shall not", s)
@@ -223,9 +311,10 @@ def clean(text: str) -> str:
     s = _LL_CONTRACTION_RE.sub(" will", s)
     s = _D_CONTRACTION_RE.sub(" would", s)
 
-    # 5. Squeeze repeated Latin letters ("soooo" -> "soo") and preserve question marks
+    # 5. Squeeze repeated Latin letters ("soooo" -> "soo") and preserve '?' / '!'
     s = _REPEAT_CHARS_RE.sub(r"\1\1", s)
     s = _QUESTION_MARK_RE.sub(" question_mark ", s)
+    s = _EXCLAIM_MARK_RE.sub(" exclaim_mark ", s)
 
     # 6. Remove non-letters (keep Latin, Devanagari Hindi, and underscores)
     s = _NON_LETTER_RE.sub(" ", s)
@@ -256,14 +345,28 @@ def clean(text: str) -> str:
         if (
             cur in _NEGATION_TRIGGERS
             and idx + 1 < n_tokens
-            and filtered_lemmas[idx + 1] != "question_mark"
+            and filtered_lemmas[idx + 1] not in {"question_mark", "exclaim_mark"}
             and filtered_lemmas[idx + 1] not in _NEGATION_TRIGGERS
         ):
-            cleaned_tokens.append(f"{cur}_{filtered_lemmas[idx + 1]}")
-            idx += 2
+            nxt = filtered_lemmas[idx + 1]
+            cleaned_tokens.append(f"{cur}_{nxt}")
+            if (
+                nxt in _NEGATION_BRIDGE_ADVERBS
+                and idx + 2 < n_tokens
+                and filtered_lemmas[idx + 2] not in {"question_mark", "exclaim_mark"}
+                and filtered_lemmas[idx + 2] not in _NEGATION_TRIGGERS
+            ):
+                cleaned_tokens.append(f"{cur}_{filtered_lemmas[idx + 2]}")
+                idx += 3
+            else:
+                idx += 2
         else:
             cleaned_tokens.append(cur)
             idx += 1
+
+    # Drop standalone punctuation tokens if there are no other content tokens
+    if cleaned_tokens and all(t in {"question_mark", "exclaim_mark"} for t in cleaned_tokens):
+        return ""
 
     # 10. Return one joined string
     return " ".join(cleaned_tokens)

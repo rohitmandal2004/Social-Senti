@@ -357,8 +357,18 @@ def build_combined_dataset() -> pd.DataFrame:
     ].copy()
     after_empty_rows = len(combined)
 
-    # Drop exact duplicate texts across ALL sources (case-insensitive for Latin text)
+    # Drop exact duplicate texts and conflicting-label texts across ALL sources
     combined["_dedup_key"] = combined["text"].str.lower()
+    conflict_counts = combined.groupby("_dedup_key")["label"].nunique()
+    conflicting_keys = set(conflict_counts[conflict_counts > 1].index)
+    if conflicting_keys:
+        before_conflict = len(combined)
+        combined = combined[~combined["_dedup_key"].isin(conflicting_keys)].copy()
+        print(
+            f"Dropped {before_conflict - len(combined):,} rows across "
+            f"{len(conflicting_keys):,} conflicting-label texts."
+        )
+
     combined = combined.drop_duplicates(subset=["_dedup_key"], keep="first").drop(
         columns=["_dedup_key"]
     ).copy()
@@ -366,8 +376,8 @@ def build_combined_dataset() -> pd.DataFrame:
 
     print(
         f"\nRow filtering across all sources: {initial_rows:,} loaded -> "
-        f"{after_empty_rows:,} non-empty -> {after_dedup_rows:,} unique texts "
-        f"(dropped {after_empty_rows - after_dedup_rows:,} exact duplicates)."
+        f"{after_empty_rows:,} non-empty -> {after_dedup_rows:,} unique conflict-free texts "
+        f"(dropped {after_empty_rows - after_dedup_rows:,} duplicates/conflicts)."
     )
 
     # Cap each platform at MAX_PER_SOURCE stratified by label

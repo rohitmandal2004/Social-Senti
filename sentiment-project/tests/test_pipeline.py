@@ -1,24 +1,41 @@
 """
-Regression test suite for the shared NLP preprocessing pipeline and FastAPI backend.
+Comprehensive regression & production-readiness test suite for VibeLens.
+
+Covers:
+  1. Dataset validation
+  2. Preprocessing & language detection
+  3. Model loading, readiness & MLOps manifest checksums
+  4. Single prediction & functional sentiment cases
+  5. Batch CSV prediction
+  6. Multilingual & unsupported-script OOD detection
+  7. Invalid input & payload-size validation
+  8. Probability normalization & calibration (ECE)
+  9. API security & rate limiting
+ 10. Inference latency & /ops/stats telemetry
 
 Run from sentiment-project/:
     pytest tests/test_pipeline.py -v
 """
 
+import json
 from pathlib import Path
 import sys
+import time
+
 from fastapi.testclient import TestClient
+import pandas as pd
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ML_DIR = PROJECT_ROOT / "ml"
 BACKEND_DIR = PROJECT_ROOT / "backend"
+ARTIFACTS_DIR = ML_DIR / "artifacts"
 
 for p in (str(ML_DIR), str(BACKEND_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from preprocess import clean  # noqa: E402
+from preprocess import clean, detect_language, is_supported_language  # noqa: E402
 import main as backend_main  # noqa: E402
 
 
@@ -29,13 +46,30 @@ def client():
 
 
 # ---------------------------------------------------------------------------
-# 1. Shared NLP clean() tests
+# 1. Dataset validation tests
+# ---------------------------------------------------------------------------
+
+def test_dataset_hygiene_and_no_conflicting_labels():
+    combined_path = ML_DIR / "data" / "combined.csv"
+    assert combined_path.is_file()
+    df = pd.read_csv(combined_path, encoding="utf-8")
+    assert {"text", "label", "platform"}.issubset(df.columns)
+    assert df[["text", "label", "platform"]].isna().sum().sum() == 0
+    assert set(df["label"].unique()) == {0, 1, 2}
+    # No conflicting labels on identical lowercased raw text
+    dups = df.assign(k=df["text"].astype(str).str.lower()).groupby("k")["label"].nunique()
+    assert int((dups > 1).sum()) == 0
+
+
+# ---------------------------------------------------------------------------
+# 2. Preprocessing & language detection tests
 # ---------------------------------------------------------------------------
 
 def test_clean_negation_bigrams_and_contractions():
     assert clean("this is not good") == "not_good"
     assert clean("I can't stand this") == "not_stand"
     assert clean("this is not bad") == "not_bad"
+    assert "not_good" in clean("this is not very good")
 
 
 def test_clean_preserves_emoji_sentiment_and_question_mark():
@@ -63,11 +97,11 @@ def test_clean_returns_empty_for_noise_only():
     assert clean("   ") == ""
 
 
-def test_clean_supports_hindi_and_hinglish():
+def test_clean_and_detect_multilingual():
     hi = clean("बैटरी लाइफ बहुत बढ़िया है।")
     assert "बैटरी" in hi and "बढ़िया" in hi
-    assert "है" not in hi  # filler auxiliary removed
-    assert "।" not in hi  # danda stripped
+    assert "है" not in hi
+    assert "।" not in hi
 
     hi_neg = clean("क्वालिटी अच्छी नहीं है")
     assert "अच्छी" in hi_neg and "नहीं" in hi_neg
@@ -75,48 +109,99 @@ def test_clean_supports_hindi_and_hinglish():
     hg = clean("Bhai video bahut mast hai aur kuch kaam nahi karta 😡")
     assert "mast" in hg and "nahi_karta" in hg and "enraged_face" in hg
 
+    assert detect_language("The food was delicious!") == "English"
+    assert detect_language("वाह! खाना बहुत अच्छा था।") == "Hindi"
+    assert detect_language("Bhai video bahut mast hai") == "Hinglish"
+    assert detect_language("খাবারটা খুব ভালো ছিল।") == "Bengali (Unsupported)"
+    assert is_supported_language("English") is True
+    assert is_supported_language("Bengali (Unsupported)") is False
+
 
 # ---------------------------------------------------------------------------
-# 2. FastAPI backend endpoint tests
+# 3. Model loading, readiness & MLOps manifest tests
 # ---------------------------------------------------------------------------
 
-def test_backend_health_predict_and_baseline(client):
+def test_health_readiness_and_manifest(client):
     r = client.get("/health")
     assert r.status_code == 200
     body = r.json()
     assert body["service"] == "social-sentiment-lstm"
     assert body["status"] == "ok"
     assert body["model_loaded"] is True
+    assert body["model_version"] == "v2.0.0"
 
-    p = client.post("/predict", json={"text": "this is not good"})
-    assert p.status_code == 200
-    pdata = p.json()
-    assert pdata["label"] in {"Negative", "Neutral", "Positive"}
-    assert pdata["cleaned_text"] == "not_good"
-    assert set(pdata["probabilities"].keys()) == {"Negative", "Neutral", "Positive"}
-    assert pdata["baseline"] is not None
-    assert pdata["baseline"]["label"] == "Negative"
+    ready = client.get("/ready")
+    assert ready.status_code == 200
+    assert ready.json()["ready"] is True
+    assert ready.json()["checksum_verified"] is True
 
-    # Hindi & Hinglish live inference checks
-    p_hi = client.post("/predict", json={"text": "बैटरी लाइफ बहुत बढ़िया है"})
-    assert p_hi.status_code == 200
-    assert p_hi.json()["label"] == "Positive"
+    man = client.get("/manifest")
+    assert man.status_code == 200
+    assert man.json()["model_version"] == "v2.0.0"
+    assert "dataset_sha256" in man.json()
 
-    p_hg = client.post("/predict", json={"text": "Ye update bilkul bekar hai, kaam nahi kar raha"})
-    assert p_hg.status_code == 200
-    assert p_hg.json()["label"] in {"Negative", "Neutral", "Positive"}
 
+# ---------------------------------------------------------------------------
+# 4 & 6. Single prediction, functional cases, explainability & OOD tests
+# ---------------------------------------------------------------------------
+
+def test_functional_sentiment_and_explainability(client):
+    cases = [
+        ("The food was delicious and delivery was very fast!", "Positive"),
+        ("The food arrived at 7 PM.", "Neutral"),
+        ("वाह! खाना बहुत अच्छा था।", "Positive"),
+    ]
+    for text, expected in cases:
+        res = client.post("/predict", json={"text": text})
+        assert res.status_code == 200
+        data = res.json()
+        assert data["label"] == expected, f"Expected {expected} for '{text}', got {data}"
+        assert data["sentiment"] == expected
+        assert data["model_version"] == "v2.0.0"
+        assert set(data["probabilities"].keys()) == {"Negative", "Neutral", "Positive"}
+        assert pytest.approx(sum(data["probabilities"].values()), abs=1e-2) == 1.0
+        assert isinstance(data["attributions"], list)
+
+    # Out-of-domain food delivery complaint: either Negative or flagged uncertain with Negative > Positive
+    neg_food = client.post("/predict", json={"text": "The delivery was extremely late and the food was cold."})
+    assert neg_food.status_code == 200
+    ndata = neg_food.json()
+    assert ndata["label"] == "Negative" or ndata["low_confidence"] is True
+    assert ndata["probabilities"]["Negative"] > ndata["probabilities"]["Positive"]
+
+    # Mixed sentiment should produce valid normalized probs and lower confidence / uncertainty or non-extreme confidence
+    mixed = client.post("/predict", json={"text": "I loved the food, but the delivery was terrible."})
+    assert mixed.status_code == 200
+    mdata = mixed.json()
+    assert mdata["label"] in {"Negative", "Neutral", "Positive"}
+    assert mdata["confidence"] < 0.90
+
+    # Bengali (unsupported script) should be flagged as OOD & low confidence
+    ben = client.post("/predict", json={"text": "খাবারটা খুব ভালো ছিল।"})
+    assert ben.status_code == 422 or (
+        ben.status_code == 200
+        and ben.json()["language"] == "Bengali (Unsupported)"
+        and ben.json()["ood_detected"] is True
+        and ben.json()["low_confidence"] is True
+    )
+
+
+# ---------------------------------------------------------------------------
+# 7. Invalid input & payload validation tests
+# ---------------------------------------------------------------------------
 
 def test_backend_predict_validation_errors(client):
-    # Unanalyzable noise-only input -> 422 exact detail
     r_noise = client.post("/predict", json={"text": "https://t.co/xyz @user 5:14"})
     assert r_noise.status_code == 422
     assert r_noise.json()["detail"] == "No analyzable words found. Try a longer comment."
 
-    # Over 1000 chars -> 422
     r_long = client.post("/predict", json={"text": "a" * 1001})
     assert r_long.status_code == 422
 
+
+# ---------------------------------------------------------------------------
+# 5. Batch CSV tests
+# ---------------------------------------------------------------------------
 
 def test_backend_batch_csv_and_error_handling(client):
     csv_bytes = (
@@ -124,45 +209,82 @@ def test_backend_batch_csv_and_error_handling(client):
         "Worked first try legend!,YouTube\n"
         "Terrible update broke everything,Twitter\n"
     ).encode("utf-8")
-    r = client.post(
-        "/predict-batch",
-        files={"file": ("test.csv", csv_bytes, "text/csv")},
-    )
+    r = client.post("/predict-batch", files={"file": ("test.csv", csv_bytes, "text/csv")})
     assert r.status_code == 200
     data = r.json()
     assert data["analyzed_rows"] == 2
     assert data["has_platform"] is True
+    assert data["model_version"] == "v2.0.0"
     assert "YouTube" in data["counts_per_platform"]
 
     # Missing 'text' column -> 400
     bad_csv = b"comment,platform\nhello,YouTube\n"
-    r_bad = client.post(
-        "/predict-batch",
-        files={"file": ("bad.csv", bad_csv, "text/csv")},
-    )
+    r_bad = client.post("/predict-batch", files={"file": ("bad.csv", bad_csv, "text/csv")})
     assert r_bad.status_code == 400
 
+    # Oversized CSV (> MAX_CSV_BYTES) -> 413
+    orig_max = backend_main.MAX_CSV_BYTES
+    try:
+        backend_main.MAX_CSV_BYTES = 20
+        r_big = client.post("/predict-batch", files={"file": ("big.csv", csv_bytes, "text/csv")})
+        assert r_big.status_code == 413
+    finally:
+        backend_main.MAX_CSV_BYTES = orig_max
 
-def test_backend_metrics_misclassified_and_artifact_security(client):
+
+# ---------------------------------------------------------------------------
+# 8. Calibration & metrics tests
+# ---------------------------------------------------------------------------
+
+def test_calibration_and_metrics_artifacts(client):
     m = client.get("/metrics")
     assert m.status_code == 200
-    assert "accuracy" in m.json() and "per_platform" in m.json()
+    mdata = m.json()
+    assert "accuracy" in mdata and "per_platform" in mdata
+    assert "model_comparison" in mdata
+    assert mdata["ece"] <= 0.05
+    assert (ARTIFACTS_DIR / "calibration_curve.png").is_file()
+    cal = json.loads((ARTIFACTS_DIR / "calibration.json").read_text(encoding="utf-8"))
+    assert "lstm_temperature" in cal
 
-    mis = client.get("/misclassified")
-    assert mis.status_code == 200
-    assert mis.json()["count"] == 40
 
-    # Allowed artifact extension
-    ok_art = client.get("/artifacts/metrics.json")
-    assert ok_art.status_code == 200
+# ---------------------------------------------------------------------------
+# 9. API security & rate limiting tests
+# ---------------------------------------------------------------------------
 
-    # Disallowed artifact extension (.keras) -> 400
-    blocked = client.get("/artifacts/sentiment_lstm.keras")
-    assert blocked.status_code == 400
+def test_backend_artifact_security_and_rate_limit(client):
+    assert client.get("/artifacts/metrics.json").status_code == 200
+    assert client.get("/artifacts/sentiment_lstm.keras").status_code == 400
+    assert client.get("/artifacts/..%2Ftrain.py").status_code in (400, 404)
+    assert client.get("/artifacts/..%5Ctrain.py").status_code in (400, 404)
 
-    # Path traversal attempt -> 400 or 404 (never 200)
-    trav = client.get("/artifacts/..%2Ftrain.py")
-    assert trav.status_code in (400, 404)
+    orig_limit = backend_main.RATE_LIMIT_PER_MIN
+    backend_main._RATE_BUCKETS.clear()
+    try:
+        backend_main.RATE_LIMIT_PER_MIN = 2
+        assert client.post("/predict", json={"text": "great video"}).status_code == 200
+        assert client.post("/predict", json={"text": "bad video"}).status_code == 200
+        r3 = client.post("/predict", json={"text": "okay video"})
+        assert r3.status_code == 429
+    finally:
+        backend_main.RATE_LIMIT_PER_MIN = orig_limit
+        backend_main._RATE_BUCKETS.clear()
 
-    trav_bs = client.get("/artifacts/..%5Ctrain.py")
-    assert trav_bs.status_code in (400, 404)
+
+# ---------------------------------------------------------------------------
+# 10. Performance & /ops/stats telemetry tests
+# ---------------------------------------------------------------------------
+
+def test_performance_and_ops_telemetry(client):
+    # Warm cache hit / fast path
+    t0 = time.perf_counter()
+    res = client.post("/predict", json={"text": "The food was delicious and delivery was very fast!"})
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    assert res.status_code == 200
+    assert elapsed_ms < 250.0
+
+    ops = client.get("/ops/stats")
+    assert ops.status_code == 200
+    odata = ops.json()
+    assert odata["total_requests"] >= 1
+    assert odata["model_version"] == "v2.0.0"

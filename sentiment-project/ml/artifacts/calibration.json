@@ -1,0 +1,7 @@
+{
+  "lstm_temperature": 1.0178,
+  "ensemble_linear_model": "LogisticRegression",
+  "ensemble_linear_weight": 0.8,
+  "ensemble_lstm_weight": 0.2,
+  "selected_champion": "calibrated_ensemble"
+}

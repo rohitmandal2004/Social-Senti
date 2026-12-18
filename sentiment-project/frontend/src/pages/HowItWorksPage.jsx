@@ -114,39 +114,39 @@ const PIPELINE_STEPS = [
 
 const LIMITATIONS = [
   {
-    title: "Label Definitions Differ Across Datasets",
+    title: "Cross-Dataset Label Drift",
     description:
-      "Crowdsourced annotators on Twitter (TweetEval) and YouTube apply different thresholds when deciding whether mild praise, rhetorical questions, or factual news headlines count as Neutral versus Negative/Positive.",
+      "Annotators across TweetEval, YouTube, Hindi, and Hinglish corpora apply different thresholds for mild praise, rhetorical questions, and factual statements—creating inconsistent Neutral vs. Positive/Negative boundaries.",
   },
   {
     title: "Neutral Is the Hardest Boundary Class",
     description:
-      "Neutral comments sit between Positive and Negative and frequently share vocabulary with both (e.g., troubleshooting questions or mixed reviews containing one compliment and one complaint).",
+      "Neutral comments sit between Positive and Negative and often share vocabulary with both—such as support questions, hedged opinions, or mixed reviews with one compliment and one complaint.",
   },
   {
-    title: "Sarcasm and Irony Are Not Handled",
+    title: "Blind to Sarcasm & Thread Context",
     description:
-      'Sarcastic posts ("Oh brilliant, another crash right before my deadline") use overtly positive words without world knowledge or thread context, causing lexical and sequence classifiers to misclassify them as Positive.',
+      'Sarcastic posts ("Oh brilliant, another crash right before my deadline") use overtly positive phrasing without world knowledge or conversation context, causing both the Bi-LSTM and TF-IDF baseline to predict Positive.',
   },
   {
-    title: "English-Only NLP Pipeline",
+    title: "Scoped to English, Hindi & Hinglish",
     description:
-      "NLTK English stop words and WordNet lemmatization assume English text. Non-English or code-switched comments lose most tokens or map entirely to <OOV>.",
+      "Preprocessing supports Latin (English/Hinglish) and Devanagari (Hindi) scripts, while WordNet lemmatization applies only to English. Comments in other languages or scripts are stripped or mapped to <OOV>.",
   },
   {
     title: "Platform Slang Drifts Over Time",
     description:
-      "Social media slang, memes, and cultural references evolve rapidly. Static historical datasets cannot capture newly coined expressions without periodic retraining.",
+      "Online slang, memes, and cultural references evolve faster than static training datasets. Newly coined expressions and shifting idioms degrade accuracy without periodic retraining.",
   },
   {
-    title: "Small Platforms Yield Unreliable Per-Platform Scores",
+    title: "High Variance on Small Platform Slices",
     description:
-      "If a custom platform CSV added to ml/data/extra/ has fewer than 500 rows, its held-out test slice has high statistical variance and cannot be evaluated reliably.",
+      "Custom platform CSVs added to ml/data/extra/ with fewer than 500 rows yield small held-out test splits, resulting in noisy, high-variance per-platform evaluation metrics.",
   },
   {
-    title: "Fixed 20,000-Word Unigram Vocabulary",
+    title: "Fixed 25,000-Token Word Vocabulary",
     description:
-      "Word-level tokenization caps vocabulary at the top 20,000 training words and maps rare words, misspellings, or domain jargon to <OOV>, unlike subword Transformer tokenizers.",
+      "Tokenization caps the vocabulary at the top 25,000 training tokens (including negation bigrams). Rare words, creative misspellings, and niche jargon map to <OOV>, unlike subword Transformer tokenizers.",
   },
 ];
 
@@ -287,8 +287,8 @@ export default function HowItWorksPage() {
             Known Limitations &amp; Failure Modes
           </h2>
           <p className="text-xs sm:text-sm text-[#94A3B8]">
-            Documented constraints of word-level LSTM sentiment classification
-            on social media text.
+            Documented constraints of word-level Bi-LSTM sentiment
+            classification on real-world social media text.
           </p>
         </div>
 
