@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
 const ROUTE_ORIGINS = [
@@ -16,15 +16,15 @@ function getRouteOrigin(pathname) {
 }
 
 /**
- * macOS Dock window-open page transition:
- * Blooms smoothly upward/outward from the selected dock tab position with a subtle spring settle.
+ * Pure GPU-composited macOS Dock window-open transition.
+ * Runs before paint via useLayoutEffect with transform + opacity only for 60/120fps smoothness.
  */
 export default function DropletPageTransition({ children }) {
   const location = useLocation();
   const pageWrapRef = useRef(null);
   const prevPathRef = useRef(location.pathname);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (prevPathRef.current === location.pathname) return;
 
     prevPathRef.current = location.pathname;
@@ -44,7 +44,7 @@ export default function DropletPageTransition({ children }) {
     const originY = isMobile
       ? `${Math.round(window.innerHeight * 0.85)}px`
       : "44px";
-    const startY = isMobile ? 44 : -22;
+    const startY = isMobile ? 32 : -16;
 
     wrapEl.style.transformOrigin = `${originX}% ${originY}`;
     wrapEl.getAnimations?.().forEach((a) => a.cancel());
@@ -53,24 +53,16 @@ export default function DropletPageTransition({ children }) {
       [
         {
           opacity: 0,
-          transform: `translate3d(0, ${startY}px, 0) scale(0.38, 0.3)`,
-          filter: "blur(6px)",
+          transform: `translate3d(0, ${startY}px, 0) scale(0.84)`,
         },
         {
           opacity: 1,
-          transform: "translate3d(0, -3px, 0) scale(1.012, 1.012)",
-          filter: "blur(0px)",
-          offset: 0.72,
-        },
-        {
-          opacity: 1,
-          transform: "translate3d(0, 0, 0) scale(1, 1)",
-          filter: "blur(0px)",
+          transform: "translate3d(0, 0, 0) scale(1)",
         },
       ],
       {
-        duration: 460,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        duration: 500,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
         fill: "none",
       }
     );
