@@ -278,10 +278,10 @@ export default function LandingPage() {
           }`}
           style={{
             transform: !logoVisible
-              ? `translate3d(0, 26vh, 0) scale(${isMobile ? 1.18 : 1.56})`
+              ? `translate3d(0, ${isMobile ? "42vh" : "26vh"}, 0) scale(${isMobile ? 1.18 : 1.56})`
               : introSettled
               ? "translate3d(0, 0, 0) scale(1)"
-              : `translate3d(0, 25vh, 0) scale(${isMobile ? 1.1 : 1.38})`,
+              : `translate3d(0, ${isMobile ? "40vh" : "25vh"}, 0) scale(${isMobile ? 1.12 : 1.38})`,
           }}
         >
           <div className="inline-flex items-center justify-center max-w-full">
