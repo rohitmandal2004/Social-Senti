@@ -295,7 +295,8 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
   const [latencyMs, setLatencyMs] = useState(null);
   const [resultTab, setResultTab] = useState("explain");
   const [activeProbClass, setActiveProbClass] = useState(null);
-  const [feedbackState, setFeedbackState] = useState({ status: "idle", message: "" });
+  const [feedbackState, setFeedbackState] = useState({ status: "idle", message: "", vote: null });
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [activeExamplePlatform, setActiveExamplePlatform] = useState(
     EXAMPLE_GROUPS[0].platform
   );
@@ -345,7 +346,8 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
 
   async function handleReviewFeedback(isCorrect, correctedLabel = null) {
     if (!result || feedbackState.status === "submitting") return;
-    setFeedbackState({ status: "submitting", message: "" });
+    const vote = isCorrect ? "up" : "down";
+    setFeedbackState({ status: "submitting", message: "", vote });
     try {
       const res = await submitPredictionFeedback({
         text: lastAnalyzedRef.current || text,
@@ -357,6 +359,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
       });
       setFeedbackState({
         status: "saved",
+        vote,
         message:
           res?.message ||
           "Feedback recorded (pending review before future evaluation).",
@@ -364,9 +367,27 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
     } catch (err) {
       setFeedbackState({
         status: "error",
+        vote: null,
         message: err?.message || "Could not save feedback right now.",
       });
     }
+  }
+
+  function handleReadAloud() {
+    if (typeof window === "undefined" || !("speechSynthesis" in window) || !result) return;
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(
+      `${result.label} sentiment, ${Math.round(result.confidence * 100)} percent confidence.`
+    );
+    utter.onend = () => setIsSpeaking(false);
+    utter.onerror = () => setIsSpeaking(false);
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utter);
   }
 
   function handleCopy(value, key) {
@@ -424,7 +445,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
       const elapsed = Math.max(1, Math.round(performance.now() - t0));
       setLatencyMs(elapsed);
       lastAnalyzedRef.current = trimmed;
-      setFeedbackState({ status: "idle", message: "" });
+      setFeedbackState({ status: "idle", message: "", vote: null });
       setResult(data);
       onApiStatusChange?.(true);
     } catch (err) {
@@ -1111,14 +1132,135 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                 )}
               </div>
 
-              {/* Review Feedback */}
-              <div className="pt-2 border-t border-white/10">
-                {feedbackState.status === "saved" ? (
-                  <p className="text-xs font-mono text-[#4ADE80]">
-                    {feedbackState.message}
-                  </p>
-                ) : feedbackState.status === "choosing" ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* ChatGPT-style Icon Action & Feedback Bar */}
+              <div className="pt-2 border-t border-white/10 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1">
+                    {/* Copy */}
+                    <button
+                      type="button"
+                      title="Copy result"
+                      aria-label="Copy result"
+                      onClick={() =>
+                        handleCopy(
+                          `${result.label} (${(
+                            result.confidence * 100
+                          ).toFixed(1)}%) | ${result.language || ""} | cleaned: ${result.cleaned_text}`,
+                          "bar-copy"
+                        )
+                      }
+                      className="p-2 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/[0.06] transition-colors"
+                    >
+                      {copiedKey === "bar-copy" ? (
+                        <svg className="w-[18px] h-[18px] text-[#4ADE80]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      ) : (
+                        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                        </svg>
+                      )}
+                    </button>
+
+                    {/* Thumbs Up */}
+                    <button
+                      type="button"
+                      title="Good prediction"
+                      aria-label="Good prediction"
+                      disabled={feedbackState.status === "submitting"}
+                      onClick={() => handleReviewFeedback(true)}
+                      className={`p-2 rounded-lg transition-colors disabled:opacity-50 ${
+                        feedbackState.vote === "up"
+                          ? "text-[#4ADE80] bg-[#22C55E]/10"
+                          : "text-[#94A3B8] hover:text-white hover:bg-white/[0.06]"
+                      }`}
+                    >
+                      <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M7 10v12" />
+                        <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
+                      </svg>
+                    </button>
+
+                    {/* Thumbs Down */}
+                    <button
+                      type="button"
+                      title="Incorrect prediction"
+                      aria-label="Incorrect prediction"
+                      disabled={feedbackState.status === "submitting"}
+                      onClick={() =>
+                        setFeedbackState((prev) => ({
+                          status: prev.status === "choosing" ? "idle" : "choosing",
+                          message: "",
+                          vote: prev.vote,
+                        }))
+                      }
+                      className={`p-2 rounded-lg transition-colors disabled:opacity-50 ${
+                        feedbackState.vote === "down" || feedbackState.status === "choosing"
+                          ? "text-[#FB7185] bg-[#FF1244]/10"
+                          : "text-[#94A3B8] hover:text-white hover:bg-white/[0.06]"
+                      }`}
+                    >
+                      <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M17 14V2" />
+                        <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" />
+                      </svg>
+                    </button>
+
+                    {/* Read Aloud */}
+                    <button
+                      type="button"
+                      title={isSpeaking ? "Stop reading" : "Read aloud"}
+                      aria-label={isSpeaking ? "Stop reading" : "Read aloud"}
+                      onClick={handleReadAloud}
+                      className={`p-2 rounded-lg transition-colors ${
+                        isSpeaking
+                          ? "text-[#38BDF8] bg-[#38BDF8]/10"
+                          : "text-[#94A3B8] hover:text-white hover:bg-white/[0.06]"
+                      }`}
+                    >
+                      <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                      </svg>
+                    </button>
+
+                    {/* Export / Share JSON */}
+                    <button
+                      type="button"
+                      title="Export JSON report"
+                      aria-label="Export JSON report"
+                      onClick={() => {
+                        const blob = new Blob([JSON.stringify(result, null, 2)], {
+                          type: "application/json",
+                        });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = `vibelens-analysis-${result.label?.toLowerCase() || "result"}.json`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="p-2 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/[0.06] transition-colors"
+                    >
+                      <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                        <polyline points="16 6 12 2 8 6" />
+                        <line x1="12" y1="2" x2="12" y2="15" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  {feedbackState.status === "saved" && (
+                    <span className="text-[11px] font-mono text-[#4ADE80]">
+                      Feedback saved
+                    </span>
+                  )}
+                </div>
+
+                {feedbackState.status === "choosing" && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2 animate-fade-up">
                     <span className="text-xs text-[#CBD5E1]">
                       Select the correct sentiment:
                     </span>
@@ -1128,47 +1270,24 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                           key={lbl}
                           type="button"
                           onClick={() => handleReviewFeedback(false, lbl)}
-                          className="min-h-[34px] px-3 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/15 text-xs font-medium text-[#F1F5F9] transition-colors"
+                          className="min-h-[32px] px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/15 text-xs font-medium text-[#F1F5F9] transition-colors"
                         >
                           {lbl}
                         </button>
                       ))}
                       <button
                         type="button"
-                        onClick={() => setFeedbackState({ status: "idle", message: "" })}
+                        onClick={() => setFeedbackState({ status: "idle", message: "", vote: null })}
                         className="px-2 py-1 text-xs text-[#94A3B8] hover:text-white"
                       >
                         Cancel
                       </button>
                     </div>
                   </div>
-                ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs text-[#94A3B8]">
-                      Was this prediction correct?
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={feedbackState.status === "submitting"}
-                        onClick={() => handleReviewFeedback(true)}
-                        className="min-h-[34px] px-3 py-1 rounded-lg bg-white/[0.05] hover:bg-[#22C55E]/15 border border-white/10 hover:border-[#22C55E]/35 text-xs text-[#E2E8F0] transition-colors disabled:opacity-50"
-                      >
-                        👍 Yes
-                      </button>
-                      <button
-                        type="button"
-                        disabled={feedbackState.status === "submitting"}
-                        onClick={() => setFeedbackState({ status: "choosing", message: "" })}
-                        className="min-h-[34px] px-3 py-1 rounded-lg bg-white/[0.05] hover:bg-[#FF1244]/15 border border-white/10 hover:border-[#FF1244]/35 text-xs text-[#E2E8F0] transition-colors disabled:opacity-50"
-                      >
-                        👎 No
-                      </button>
-                    </div>
-                  </div>
                 )}
+
                 {feedbackState.status === "error" && (
-                  <p className="text-[11px] text-[#FB7185] mt-1.5">
+                  <p className="text-[11px] text-[#FB7185]">
                     {feedbackState.message}
                   </p>
                 )}
