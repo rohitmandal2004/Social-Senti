@@ -66,6 +66,14 @@ export function predictSingleComment(text) {
   });
 }
 
+export function submitPredictionFeedback(payload) {
+  return requestJson("/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
 export function predictBatchCsv(file) {
   const formData = new FormData();
   formData.append("file", file);

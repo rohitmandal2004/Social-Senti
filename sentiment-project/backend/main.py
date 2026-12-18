@@ -14,6 +14,8 @@ Features:
 
 from collections import deque
 from contextlib import asynccontextmanager
+import csv
+import datetime
 from functools import lru_cache
 import gc
 import hashlib
@@ -24,6 +26,7 @@ import os
 from pathlib import Path
 import pickle
 import sys
+import threading
 import time
 from typing import Any, Deque, Dict, List, Optional
 
@@ -48,7 +51,9 @@ BACKEND_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BACKEND_DIR.parent
 ML_DIR = (PROJECT_ROOT / "ml").resolve()
 ARTIFACTS_DIR = (ML_DIR / "artifacts").resolve()
+FEEDBACK_PATH = (ML_DIR / "data" / "feedback" / "user_feedback.csv").resolve()
 FRONTEND_DIST_DIR = (PROJECT_ROOT / "frontend" / "dist").resolve()
+_FEEDBACK_LOCK = threading.Lock()
 
 if str(ML_DIR) not in sys.path:
     sys.path.insert(0, str(ML_DIR))
@@ -277,7 +282,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 @app.middleware("http")
 async def rate_limit_and_error_guard(request: Request, call_next):
     path = request.url.path
-    if path in {"/predict", "/predict-batch"} and RATE_LIMIT_PER_MIN > 0:
+    if path in {"/predict", "/predict-batch", "/feedback"} and RATE_LIMIT_PER_MIN > 0:
         client_ip = request.client.host if request.client else "unknown"
         now = time.monotonic()
         bucket = _RATE_BUCKETS.setdefault(client_ip, deque())
@@ -306,6 +311,15 @@ async def rate_limit_and_error_guard(request: Request, call_next):
 
 class PredictRequest(BaseModel):
     text: str
+
+
+class FeedbackRequest(BaseModel):
+    text: str
+    predicted_label: str
+    is_correct: bool
+    corrected_label: Optional[str] = None
+    confidence: Optional[float] = None
+    language: Optional[str] = None
 
 
 class ProbabilitiesModel(BaseModel):
@@ -835,6 +849,106 @@ async def predict_batch(file: UploadFile = File(...)) -> Dict[str, Any]:
     }
 
 
+@app.post("/feedback")
+def submit_feedback(payload: FeedbackRequest) -> Dict[str, Any]:
+    """
+    Record human review feedback into ml/data/feedback/user_feedback.csv
+    with verified=False. Never auto-retrains production models on unverified input.
+    """
+    raw_text = (payload.text or "").strip()
+    if not raw_text or len(raw_text) > MAX_TEXT_LENGTH:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Feedback text must be between 1 and {MAX_TEXT_LENGTH} characters.",
+        )
+
+    if payload.predicted_label not in LABEL_NAMES:
+        raise HTTPException(status_code=422, detail="Invalid predicted_label.")
+
+    if payload.is_correct:
+        final_label = payload.predicted_label
+    else:
+        if payload.corrected_label not in LABEL_NAMES:
+            raise HTTPException(
+                status_code=422,
+                detail="Please select the correct sentiment (Negative, Neutral, or Positive).",
+            )
+        final_label = payload.corrected_label
+
+    cleaned = clean(raw_text)
+    language = payload.language or detect_language(raw_text)
+    ts_utc = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    row = [
+        ts_utc,
+        raw_text,
+        cleaned,
+        payload.predicted_label,
+        round(float(payload.confidence), 4) if payload.confidence is not None else "",
+        bool(payload.is_correct),
+        final_label,
+        language,
+        STATE["model_version"],
+        False,  # verified=False: requires human audit before retraining/eval
+    ]
+
+    with _FEEDBACK_LOCK:
+        FEEDBACK_PATH.parent.mkdir(parents=True, exist_ok=True)
+        write_header = not FEEDBACK_PATH.is_file() or FEEDBACK_PATH.stat().st_size == 0
+        with open(FEEDBACK_PATH, "a", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            if write_header:
+                writer.writerow(
+                    [
+                        "timestamp_utc",
+                        "text",
+                        "cleaned_text",
+                        "predicted_label",
+                        "confidence",
+                        "is_correct",
+                        "corrected_label",
+                        "language",
+                        "model_version",
+                        "verified",
+                    ]
+                )
+            writer.writerow(row)
+
+    _log_event(
+        "feedback_recorded",
+        is_correct=bool(payload.is_correct),
+        predicted=payload.predicted_label,
+        corrected=final_label,
+        verified=False,
+    )
+    return {
+        "status": "recorded",
+        "verified": False,
+        "corrected_label": final_label,
+        "message": "Feedback saved to review queue (pending verification before future evaluation).",
+    }
+
+
+@app.get("/feedback/stats")
+def get_feedback_stats() -> Dict[str, Any]:
+    """Return aggregate counts of reviewed vs pending user feedback."""
+    if not FEEDBACK_PATH.is_file():
+        return {"total": 0, "correct": 0, "incorrect": 0, "verified": 0, "pending_review": 0}
+    try:
+        df = pd.read_csv(FEEDBACK_PATH, encoding="utf-8")
+        total = int(len(df))
+        correct = int(df["is_correct"].astype(str).str.lower().isin({"true", "1"}).sum()) if "is_correct" in df.columns else 0
+        verified = int(df["verified"].astype(str).str.lower().isin({"true", "1"}).sum()) if "verified" in df.columns else 0
+        return {
+            "total": total,
+            "correct": correct,
+            "incorrect": total - correct,
+            "verified": verified,
+            "pending_review": total - verified,
+        }
+    except Exception:
+        return {"total": 0, "correct": 0, "incorrect": 0, "verified": 0, "pending_review": 0}
+
+
 @app.get("/metrics")
 def get_metrics() -> Dict[str, Any]:
     _ensure_ready()
@@ -895,6 +1009,7 @@ if _DIST_INDEX_HTML.is_file():
             "ops",
             "predict",
             "predict-batch",
+            "feedback",
             "metrics",
             "misclassified",
             "artifacts",

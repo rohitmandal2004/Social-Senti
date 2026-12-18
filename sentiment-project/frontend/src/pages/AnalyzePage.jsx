@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchMetrics, predictSingleComment } from "../api";
+import { fetchMetrics, predictSingleComment, submitPredictionFeedback } from "../api";
 import ActionButton from "../components/ActionButton";
 import BackendErrorBanner from "../components/BackendErrorBanner";
 import CardSwap, { Card } from "../components/CardSwap";
@@ -295,6 +295,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
   const [latencyMs, setLatencyMs] = useState(null);
   const [resultTab, setResultTab] = useState("explain");
   const [activeProbClass, setActiveProbClass] = useState(null);
+  const [feedbackState, setFeedbackState] = useState({ status: "idle", message: "" });
   const [activeExamplePlatform, setActiveExamplePlatform] = useState(
     EXAMPLE_GROUPS[0].platform
   );
@@ -341,6 +342,32 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
       cancelled = true;
     };
   }, []);
+
+  async function handleReviewFeedback(isCorrect, correctedLabel = null) {
+    if (!result || feedbackState.status === "submitting") return;
+    setFeedbackState({ status: "submitting", message: "" });
+    try {
+      const res = await submitPredictionFeedback({
+        text: lastAnalyzedRef.current || text,
+        predicted_label: result.label,
+        is_correct: isCorrect,
+        corrected_label: correctedLabel,
+        confidence: result.confidence,
+        language: result.language,
+      });
+      setFeedbackState({
+        status: "saved",
+        message:
+          res?.message ||
+          "Feedback recorded (pending review before future evaluation).",
+      });
+    } catch (err) {
+      setFeedbackState({
+        status: "error",
+        message: err?.message || "Could not save feedback right now.",
+      });
+    }
+  }
 
   function handleCopy(value, key) {
     if (!value || !navigator?.clipboard) return;
@@ -397,6 +424,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
       const elapsed = Math.max(1, Math.round(performance.now() - t0));
       setLatencyMs(elapsed);
       lastAnalyzedRef.current = trimmed;
+      setFeedbackState({ status: "idle", message: "" });
       setResult(data);
       onApiStatusChange?.(true);
     } catch (err) {
@@ -1080,6 +1108,69 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                       {telemetry?.maxlen || MODEL_MAXLEN}
                     </p>
                   </div>
+                )}
+              </div>
+
+              {/* Review Feedback */}
+              <div className="pt-2 border-t border-white/10">
+                {feedbackState.status === "saved" ? (
+                  <p className="text-xs font-mono text-[#4ADE80]">
+                    {feedbackState.message}
+                  </p>
+                ) : feedbackState.status === "choosing" ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-[#CBD5E1]">
+                      Select the correct sentiment:
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {["Positive", "Neutral", "Negative"].map((lbl) => (
+                        <button
+                          key={lbl}
+                          type="button"
+                          onClick={() => handleReviewFeedback(false, lbl)}
+                          className="min-h-[34px] px-3 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/15 text-xs font-medium text-[#F1F5F9] transition-colors"
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => setFeedbackState({ status: "idle", message: "" })}
+                        className="px-2 py-1 text-xs text-[#94A3B8] hover:text-white"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-[#94A3B8]">
+                      Was this prediction correct?
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={feedbackState.status === "submitting"}
+                        onClick={() => handleReviewFeedback(true)}
+                        className="min-h-[34px] px-3 py-1 rounded-lg bg-white/[0.05] hover:bg-[#22C55E]/15 border border-white/10 hover:border-[#22C55E]/35 text-xs text-[#E2E8F0] transition-colors disabled:opacity-50"
+                      >
+                        👍 Yes
+                      </button>
+                      <button
+                        type="button"
+                        disabled={feedbackState.status === "submitting"}
+                        onClick={() => setFeedbackState({ status: "choosing", message: "" })}
+                        className="min-h-[34px] px-3 py-1 rounded-lg bg-white/[0.05] hover:bg-[#FF1244]/15 border border-white/10 hover:border-[#FF1244]/35 text-xs text-[#E2E8F0] transition-colors disabled:opacity-50"
+                      >
+                        👎 No
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {feedbackState.status === "error" && (
+                  <p className="text-[11px] text-[#FB7185] mt-1.5">
+                    {feedbackState.message}
+                  </p>
                 )}
               </div>
             </div>

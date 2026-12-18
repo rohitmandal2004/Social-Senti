@@ -174,6 +174,40 @@ def load_raw_sources() -> List[pd.DataFrame]:
     return frames
 
 
+def load_verified_feedback() -> List[pd.DataFrame]:
+    """
+    Load ONLY human-verified rows from ml/data/feedback/user_feedback.csv.
+    Unverified user submissions (verified != True) are strictly excluded.
+    """
+    feedback_path = ML_DIR / "data" / "feedback" / "user_feedback.csv"
+    if not feedback_path.is_file():
+        return []
+
+    df = pd.read_csv(feedback_path, encoding="utf-8")
+    if df.empty or "verified" not in df.columns or "corrected_label" not in df.columns:
+        return []
+
+    verified_mask = df["verified"].astype(str).str.strip().str.lower().isin({"true", "1"})
+    verified_df = df[verified_mask].copy()
+    skipped = len(df) - len(verified_df)
+    if skipped > 0:
+        print(f"Skipping {skipped:,} unverified user feedback rows (verified=False).")
+    if verified_df.empty:
+        return []
+
+    mapped = verified_df["corrected_label"].astype(str).str.strip().str.lower().map(TEXT_LABEL_MAP)
+    out = pd.DataFrame(
+        {
+            "text": verified_df["text"],
+            "label": mapped,
+            "platform": "UserFeedback",
+        }
+    ).dropna(subset=["text", "label"])
+    out["label"] = out["label"].astype(int)
+    print(f"Loaded {len(out):,} human-verified feedback rows.")
+    return [out] if not out.empty else []
+
+
 def load_extra_sources() -> List[pd.DataFrame]:
     """Load user-supplied CSV files from ml/data/extra/."""
     frames: List[pd.DataFrame] = []
@@ -256,6 +290,40 @@ def load_extra_sources() -> List[pd.DataFrame]:
     return frames
 
 
+def load_verified_feedback() -> List[pd.DataFrame]:
+    """
+    Load ONLY human-verified rows from ml/data/feedback/user_feedback.csv.
+    Unverified user submissions (verified != True) are strictly excluded.
+    """
+    feedback_path = ML_DIR / "data" / "feedback" / "user_feedback.csv"
+    if not feedback_path.is_file():
+        return []
+
+    df = pd.read_csv(feedback_path, encoding="utf-8")
+    if df.empty or "verified" not in df.columns or "corrected_label" not in df.columns:
+        return []
+
+    verified_mask = df["verified"].astype(str).str.strip().str.lower().isin({"true", "1"})
+    verified_df = df[verified_mask].copy()
+    skipped = len(df) - len(verified_df)
+    if skipped > 0:
+        print(f"Skipping {skipped:,} unverified user feedback rows (verified=False).")
+    if verified_df.empty:
+        return []
+
+    mapped = verified_df["corrected_label"].astype(str).str.strip().str.lower().map(TEXT_LABEL_MAP)
+    out = pd.DataFrame(
+        {
+            "text": verified_df["text"],
+            "label": mapped,
+            "platform": "UserFeedback",
+        }
+    ).dropna(subset=["text", "label"])
+    out["label"] = out["label"].astype(int)
+    print(f"Loaded {len(out):,} human-verified feedback rows.")
+    return [out] if not out.empty else []
+
+
 def cap_per_source_stratified(df: pd.DataFrame, max_per_source: int = MAX_PER_SOURCE) -> pd.DataFrame:
     """Cap each platform at max_per_source rows using label-stratified sampling."""
     capped_parts: List[pd.DataFrame] = []
@@ -333,7 +401,8 @@ def build_combined_dataset() -> pd.DataFrame:
     """Load all raw and extra sources, deduplicate, cap per platform, and save combined.csv."""
     raw_frames = load_raw_sources()
     extra_frames = load_extra_sources()
-    all_frames = raw_frames + extra_frames
+    feedback_frames = load_verified_feedback()
+    all_frames = raw_frames + extra_frames + feedback_frames
 
     if not all_frames:
         raise RuntimeError(

@@ -288,3 +288,67 @@ def test_performance_and_ops_telemetry(client):
     odata = ops.json()
     assert odata["total_requests"] >= 1
     assert odata["model_version"] == "v2.0.0"
+
+
+# ---------------------------------------------------------------------------
+# 11. Review feedback collection & unverified isolation tests
+# ---------------------------------------------------------------------------
+
+def test_feedback_collection_and_unverified_isolation(client, tmp_path, monkeypatch):
+    import data_loader
+
+    temp_feedback = tmp_path / "user_feedback.csv"
+    monkeypatch.setattr(backend_main, "FEEDBACK_PATH", temp_feedback)
+
+    r_yes = client.post(
+        "/feedback",
+        json={
+            "text": "Great explanation!",
+            "predicted_label": "Positive",
+            "is_correct": True,
+            "confidence": 0.91,
+        },
+    )
+    assert r_yes.status_code == 200
+    assert r_yes.json()["verified"] is False
+    assert r_yes.json()["corrected_label"] == "Positive"
+
+    r_no = client.post(
+        "/feedback",
+        json={
+            "text": "Not working at all",
+            "predicted_label": "Neutral",
+            "is_correct": False,
+            "corrected_label": "Negative",
+        },
+    )
+    assert r_no.status_code == 200
+    assert r_no.json()["verified"] is False
+    assert r_no.json()["corrected_label"] == "Negative"
+
+    # Missing corrected_label when is_correct=False -> 422
+    r_bad = client.post(
+        "/feedback",
+        json={
+            "text": "Not working",
+            "predicted_label": "Neutral",
+            "is_correct": False,
+        },
+    )
+    assert r_bad.status_code == 422
+
+    stats = client.get("/feedback/stats").json()
+    assert stats["total"] == 2
+    assert stats["verified"] == 0
+    assert stats["pending_review"] == 2
+
+    # Unverified rows must never be loaded by data_loader.load_verified_feedback()
+    df_fb = pd.read_csv(temp_feedback, encoding="utf-8")
+    assert len(df_fb) == 2
+    assert not df_fb["verified"].any()
+    # Point ML_DIR temporarily to tmp_path's parent structure to test isolation
+    fb_dir = tmp_path / "data" / "feedback"
+    fb_dir.mkdir(parents=True, exist_ok=True)
+    df_fb.to_csv(fb_dir / "user_feedback.csv", index=False)
+    monkeypatch.setattr(data_loader, "ML_DIR", tmp_path)
+    assert data_loader.load_verified_feedback() == []
