@@ -460,6 +460,8 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
         .replace(/'/g, "&#39;");
 
     const rawComment = lastAnalyzedRef.current || text;
+    const displayComment =
+      rawComment.length > 360 ? `${rawComment.slice(0, 357)}...` : rawComment;
     const confPct = ((result.confidence ?? 0) * 100).toFixed(1);
     const posPct = ((result.probabilities?.Positive ?? 0) * 100).toFixed(1);
     const neuPct = ((result.probabilities?.Neutral ?? 0) * 100).toFixed(1);
@@ -486,6 +488,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                <thead><tr><th>Token / N-gram</th><th>Direction</th><th style="text-align:right">Weight</th></tr></thead>
                <tbody>
                  ${result.attributions
+                   .slice(0, 5)
                    .map(
                      (a) =>
                        `<tr><td class="mono">${esc(a.token)}</td><td><span class="tag ${
@@ -497,7 +500,6 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                    .join("")}
                </tbody>
              </table>
-             <p class="note">Attribution weights reflect statistical association, not causal proof.</p>
            </div>`
         : "";
 
@@ -507,10 +509,27 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
            <div class="kv-row"><span>Predicted Class</span><strong>${esc(result.baseline.label)}</strong></div>
            <div class="kv-row"><span>Confidence</span><strong class="mono">${((result.baseline.confidence ?? 0) * 100).toFixed(1)}%</strong></div>
            <div class="kv-row"><span>Agreement</span><strong>${
-             result.baseline.label === result.label ? "Agrees with primary model" : "Differs from primary model"
+             result.baseline.label === result.label ? "Agrees with primary" : "Differs from primary"
            }</strong></div>
          </div>`
       : "";
+
+    const logoSvg = `<svg width="36" height="36" viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="pdf-glass" cx="34%" cy="28%" r="72%"><stop offset="0%" stop-color="#2A3A52"/><stop offset="55%" stop-color="#141C2B"/><stop offset="100%" stop-color="#05080E"/></radialGradient>
+        <linearGradient id="pdf-handle" x1="40" y1="33" x2="33" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#475569"/><stop offset="50%" stop-color="#E2E8F0"/><stop offset="100%" stop-color="#334155"/></linearGradient>
+        <linearGradient id="pdf-collar" x1="34" y1="28" x2="28" y2="34" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#9A3412"/><stop offset="50%" stop-color="#FED7AA"/><stop offset="100%" stop-color="#EA580C"/></linearGradient>
+        <radialGradient id="pdf-sphere" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#FFE4E9"/><stop offset="40%" stop-color="#FF335F"/><stop offset="100%" stop-color="#881337"/></radialGradient>
+      </defs>
+      <path d="M31 31L42 42" stroke="url(#pdf-handle)" stroke-width="5.2" stroke-linecap="round"/>
+      <path d="M29.6 29.6L32.8 32.8" stroke="url(#pdf-collar)" stroke-width="5.4" stroke-linecap="round"/>
+      <circle cx="20" cy="20" r="14.9" fill="url(#pdf-glass)" stroke="#334155" stroke-width="2.2"/>
+      <path d="M8.8 11.4A14.3 14.3 0 0 1 31.2 11.4" stroke="#22C55E" stroke-width="3" stroke-linecap="round"/>
+      <path d="M33.3 14.8A14.3 14.3 0 0 1 28.5 31.3" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
+      <path d="M24.2 33.7A14.3 14.3 0 0 1 6.7 14.8" stroke="#FF1244" stroke-width="3" stroke-linecap="round"/>
+      <path d="M10.5 19.2H13.6L16.4 14.2L20 26.2L23.8 15.2L26.2 19.2H29.5" stroke="#F8FAFC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="20" cy="26.2" r="2.4" fill="url(#pdf-sphere)"/>
+    </svg>`;
 
     const html = `<!doctype html>
 <html>
@@ -518,75 +537,78 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
   <meta charset="utf-8" />
   <title>VibeLens Sentiment Report</title>
   <style>
-    @page { size: A4; margin: 16mm; }
+    @page { size: A4; margin: 11mm; }
     * { box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; background: #ffffff; margin: 0; line-height: 1.5; font-size: 13px; }
-    .topbar { height: 4px; background: ${badgeColor}; border-radius: 4px; margin-bottom: 16px; }
-    .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px; }
-    .kicker { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #64748b; font-family: ui-monospace, monospace; }
-    .brand { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: #0f172a; margin-top: 2px; }
-    .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
-    .meta-box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; background: #f8fafc; }
-    .meta-box .k { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; font-family: ui-monospace, monospace; }
-    .meta-box .v { font-size: 12px; font-weight: 600; color: #0f172a; margin-top: 2px; }
-    .card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; background: #ffffff; break-inside: avoid; }
-    .verdict-card { border-color: ${badgeColor}40; background: ${softBg}; display: flex; justify-content: space-between; align-items: center; }
-    .section-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #475569; margin-bottom: 8px; font-family: ui-monospace, monospace; }
-    .quote { border-left: 3px solid #cbd5e1; padding-left: 12px; font-size: 14px; color: #0f172a; white-space: pre-wrap; word-break: break-word; }
-    .pill { display: inline-block; padding: 5px 14px; border-radius: 999px; color: #ffffff; font-weight: 700; font-size: 14px; background: ${badgeColor}; }
-    .conf-big { font-size: 26px; font-weight: 800; font-family: ui-monospace, monospace; color: #0f172a; }
-    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .bar-row { margin: 8px 0; }
-    .bar-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; font-weight: 600; }
-    .track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; background: #ffffff; margin: 0; line-height: 1.4; font-size: 12px; }
+    .topbar { height: 3px; background: ${badgeColor}; border-radius: 3px; margin-bottom: 10px; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 10px; }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .kicker { font-size: 9px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #64748b; font-family: ui-monospace, monospace; }
+    .brand { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: #0f172a; line-height: 1.1; }
+    .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .meta-box { border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px; background: #f8fafc; }
+    .meta-box .k { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; font-family: ui-monospace, monospace; }
+    .meta-box .v { font-size: 11px; font-weight: 600; color: #0f172a; margin-top: 1px; }
+    .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 9px; background: #ffffff; break-inside: avoid; }
+    .verdict-card { border-color: ${badgeColor}45; background: ${softBg}; display: flex; justify-content: space-between; align-items: center; }
+    .section-title { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #475569; margin-bottom: 5px; font-family: ui-monospace, monospace; }
+    .quote { border-left: 3px solid #cbd5e1; padding-left: 10px; font-size: 12.5px; color: #0f172a; white-space: pre-wrap; word-break: break-word; }
+    .pill { display: inline-block; padding: 4px 12px; border-radius: 999px; color: #ffffff; font-weight: 700; font-size: 13px; background: ${badgeColor}; }
+    .conf-big { font-size: 22px; font-weight: 800; font-family: ui-monospace, monospace; color: #0f172a; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .bar-row { margin: 5px 0; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; font-weight: 600; }
+    .track { height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
     .fill-pos { height: 100%; background: #16a34a; }
     .fill-neu { height: 100%; background: #d97706; }
     .fill-neg { height: 100%; background: #e11d48; }
-    .kv-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #f1f5f9; font-size: 12px; }
+    .kv-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #f1f5f9; font-size: 11px; }
     .kv-row:last-child { border-bottom: 0; }
-    .tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .tbl th { text-align: left; font-size: 10px; text-transform: uppercase; color: #64748b; border-bottom: 1px solid #e2e8f0; padding: 6px 4px; font-family: ui-monospace, monospace; }
-    .tbl td { padding: 6px 4px; border-bottom: 1px solid #f1f5f9; }
-    .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .tbl th { text-align: left; font-size: 9px; text-transform: uppercase; color: #64748b; border-bottom: 1px solid #e2e8f0; padding: 4px; font-family: ui-monospace, monospace; }
+    .tbl td { padding: 4px; border-bottom: 1px solid #f1f5f9; }
+    .tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 9.5px; font-weight: 600; }
     .tag-pos { background: #dcfce7; color: #166534; }
     .tag-neg { background: #ffe4e6; color: #9f1239; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .tokens-line { font-family: ui-monospace, monospace; font-size: 11px; color: #334155; background: #f8fafc; padding: 8px 10px; border-radius: 6px; border: 1px solid #e2e8f0; word-break: break-word; }
-    .note { margin: 8px 0 0; font-size: 10px; color: #64748b; }
-    .footer { margin-top: 18px; border-top: 1px solid #e2e8f0; padding-top: 10px; font-size: 10px; color: #64748b; display: flex; justify-content: space-between; }
+    .tokens-line { font-family: ui-monospace, monospace; font-size: 10.5px; color: #334155; background: #f8fafc; padding: 6px 8px; border-radius: 6px; border: 1px solid #e2e8f0; word-break: break-word; }
+    .footer { margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 7px; font-size: 9.5px; color: #64748b; display: flex; justify-content: space-between; }
   </style>
 </head>
 <body>
   <div class="topbar"></div>
   <div class="header">
-    <div>
-      <div class="kicker">VibeLens Sentiment Intelligence</div>
-      <div class="brand">Comment Analysis Report</div>
+    <div class="brand-wrap">
+      ${logoSvg}
+      <div>
+        <div class="brand">VibeLens</div>
+        <div class="kicker">Sentiment Analysis Report</div>
+      </div>
     </div>
-    <div class="mono" style="font-size:11px;color:#475569;">${esc(new Date().toLocaleString())}</div>
+    <div class="mono" style="font-size:10.5px;color:#475569;">${esc(new Date().toLocaleString())}</div>
   </div>
 
   <div class="meta-grid">
     <div class="meta-box"><div class="k">Model</div><div class="v mono">${esc(result.model_version || "v2.0.0")}</div></div>
     <div class="meta-box"><div class="k">Language</div><div class="v">${esc(result.language || "Detected")}</div></div>
     <div class="meta-box"><div class="k">Latency</div><div class="v mono">${latencyMs !== null ? `${esc(latencyMs)} ms` : "—"}</div></div>
-    <div class="meta-box"><div class="k">Confidence State</div><div class="v">${result.low_confidence || result.ood_detected ? "Uncertain / OOD" : "Calibrated"}</div></div>
+    <div class="meta-box"><div class="k">Status</div><div class="v">${result.low_confidence || result.ood_detected ? "Uncertain / OOD" : "Calibrated"}</div></div>
   </div>
 
   <div class="card verdict-card">
     <div>
-      <div class="section-title" style="margin-bottom:6px;">Predicted Sentiment</div>
+      <div class="section-title" style="margin-bottom:4px;">Predicted Sentiment</div>
       <span class="pill">${esc(result.label)}</span>
     </div>
     <div style="text-align:right;">
-      <div class="section-title" style="margin-bottom:2px;">Confidence</div>
+      <div class="section-title" style="margin-bottom:1px;">Confidence</div>
       <div class="conf-big">${esc(confPct)}%</div>
     </div>
   </div>
 
   <div class="card">
     <div class="section-title">Input Comment</div>
-    <div class="quote">${esc(rawComment)}</div>
+    <div class="quote">${esc(displayComment)}</div>
   </div>
 
   <div class="two-col">
@@ -596,23 +618,23 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
       <div class="bar-row"><div class="bar-head"><span>Neutral</span><span class="mono">${esc(neuPct)}%</span></div><div class="track"><div class="fill-neu" style="width:${neuPct}%"></div></div></div>
       <div class="bar-row"><div class="bar-head"><span>Negative</span><span class="mono">${esc(negPct)}%</span></div><div class="track"><div class="fill-neg" style="width:${negPct}%"></div></div></div>
     </div>
-    ${baselineHtml || `<div class="card"><div class="section-title">Summary</div><p style="margin:0;font-size:12px;">${esc(explanation)}</p></div>`}
+    ${baselineHtml || `<div class="card"><div class="section-title">Summary</div><p style="margin:0;font-size:11.5px;">${esc(explanation)}</p></div>`}
   </div>
 
   <div class="card">
     <div class="section-title">Explanation</div>
-    <p style="margin:0;font-size:13px;color:#1e293b;">${esc(explanation)}</p>
+    <p style="margin:0;font-size:12px;color:#1e293b;">${esc(explanation)}</p>
   </div>
 
   ${attrHtml}
 
   <div class="card">
     <div class="section-title">Preprocessed Tokens (${cleanedTokens.length})</div>
-    <div class="tokens-line">${esc(cleanedTokens.join(" · ")) || "—"}</div>
+    <div class="tokens-line">${esc(cleanedTokens.slice(0, 28).join(" · ")) || "—"}</div>
   </div>
 
   <div class="footer">
-    <span>VibeLens Analytics · NLTK TweetTokenizer + WordNet + Calibrated Ensemble</span>
+    <span>VibeLens Analytics · Calibrated Ensemble · Attribution weights reflect statistical association, not causal proof.</span>
     <span>social-senti.vercel.app</span>
   </div>
 </body>
