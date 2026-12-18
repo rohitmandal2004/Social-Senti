@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 /**
  * Official vector brand marks for social media platforms and ML/web stack technologies.
@@ -206,55 +206,24 @@ export function BrandLogo({ className = "w-14 h-14" }) {
   );
 }
 
-const WORDMARK_LETTERS = ["V", "i", "b", "e", "L", "e", "n", "s"];
-const FALLBACK_GLYPHS = [
-  { x: 55, cx: 64 },
-  { x: 73, cx: 76.5 },
-  { x: 80, cx: 88 },
-  { x: 96, cx: 103.5 },
-  { x: 112, cx: 119.5 },
-  { x: 127, cx: 134.5 },
-  { x: 142, cx: 150 },
-  { x: 158, cx: 165 },
-];
-
 export function BrandLockup({ className = "h-12 w-auto", animateIntro = false }) {
   const uid = useId().replace(/:/g, "");
-  const measureRef = useRef(null);
-  const [glyphs, setGlyphs] = useState(FALLBACK_GLYPHS);
   const [sweep, setSweep] = useState(() => ({
     active: animateIntro,
-    lensX: animateIntro ? 156 : 2,
-    glassOpacity: animateIntro ? 0.35 : 1,
+    lensX: animateIntro ? 160 : 2,
+    dockBlend: animateIntro ? 0 : 1,
     ruleProgress: animateIntro ? 0 : 1,
   }));
 
-  useLayoutEffect(() => {
-    if (!animateIntro) return;
-    const el = measureRef.current;
-    if (!el || typeof el.getExtentOfChar !== "function") return;
-    try {
-      const next = WORDMARK_LETTERS.map((_, i) => {
-        const box = el.getExtentOfChar(i);
-        return { x: box.x, cx: box.x + box.width / 2 };
-      });
-      if (next.length === WORDMARK_LETTERS.length) {
-        setGlyphs(next);
-      }
-    } catch {
-      // keep fallback positions
-    }
-  }, [animateIntro]);
-
   useEffect(() => {
     if (!animateIntro) {
-      setSweep({ active: false, lensX: 2, glassOpacity: 1, ruleProgress: 1 });
+      setSweep({ active: false, lensX: 2, dockBlend: 1, ruleProgress: 1 });
       return undefined;
     }
 
     let rafId = 0;
-    const DURATION = 1400;
-    const START_X = 158;
+    const DURATION = 1550;
+    const START_X = 160;
     const END_X = 2;
     const startTime = performance.now();
 
@@ -265,15 +234,14 @@ export function BrandLockup({ className = "h-12 w-auto", animateIntro = false })
       const raw = Math.min(1, (now - startTime) / DURATION);
       const eased = easeInOutCubic(raw);
       const lensX = START_X + (END_X - START_X) * eased;
-      // Glass becomes solid as the lens docks into its final resting position at x=2
-      const dockBlend = Math.max(0, Math.min(1, (raw - 0.78) / 0.22));
-      const glassOpacity = 0.32 + 0.68 * dockBlend;
+      // Keep glass crystal-clear while scanning; solidify dome + 'V' pulse as it docks at x=2
+      const dockBlend = Math.max(0, Math.min(1, (raw - 0.8) / 0.2));
       const ruleProgress = Math.max(0, Math.min(1, (raw - 0.15) / 0.75));
 
       setSweep({
         active: raw < 1,
         lensX,
-        glassOpacity,
+        dockBlend,
         ruleProgress,
       });
 
@@ -298,71 +266,27 @@ export function BrandLockup({ className = "h-12 w-auto", animateIntro = false })
       aria-label="VibeLens"
       style={{ overflow: "visible" }}
     >
-      <BrandIconDefs uid={uid} />
+      <BrandIconDefs uid={uid}>
+        {sweep.active && (
+          <clipPath id={`${uid}-lens-clip`}>
+            <circle cx={lensCenterX.toFixed(2)} cy="22" r="13.2" />
+          </clipPath>
+        )}
+      </BrandIconDefs>
 
-      {/* Hidden reference text to measure exact per-character x positions */}
-      {animateIntro && (
-        <text
-          ref={measureRef}
-          x="55"
-          y="31"
-          fontFamily="'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif"
-          fontSize="28"
-          fontWeight="700"
-          letterSpacing="-0.8"
-          opacity="0"
-          aria-hidden="true"
-        >
-          VibeLens
-        </text>
-      )}
-
-      {/* Integrated Wordmark */}
-      {animateIntro ? (
-        <g>
-          {WORDMARK_LETTERS.map((ch, i) => {
-            const g = glyphs[i] || FALLBACK_GLYPHS[i];
-            const dist = Math.abs(lensCenterX - g.cx);
-            const focus = sweep.active
-              ? Math.pow(Math.max(0, 1 - dist / 24), 1.4)
-              : 0;
-            const scale = 1 + 0.42 * focus;
-            const liftY = -1.6 * focus;
-            return (
-              <g
-                key={i}
-                style={{
-                  transform: `translate3d(0, ${liftY.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`,
-                  transformOrigin: `${g.cx}px 23px`,
-                }}
-              >
-                <text
-                  x={g.x}
-                  y="31"
-                  fill="#FFFFFF"
-                  fontFamily="'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif"
-                  fontSize="28"
-                  fontWeight="700"
-                >
-                  {ch}
-                </text>
-              </g>
-            );
-          })}
-        </g>
-      ) : (
-        <text
-          x="55"
-          y="31"
-          fill="#FFFFFF"
-          fontFamily="'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif"
-          fontSize="28"
-          fontWeight="700"
-          letterSpacing="-0.8"
-        >
-          VibeLens
-        </text>
-      )}
+      {/* Base Wordmark (normal size outside the lens) */}
+      <text
+        x="55"
+        y="31"
+        fill="#FFFFFF"
+        fillOpacity={sweep.active ? 0.78 : 1}
+        fontFamily="'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif"
+        fontSize="28"
+        fontWeight="700"
+        letterSpacing="-0.8"
+      >
+        VibeLens
+      </text>
 
       {/* Precision 3-Class Optical Spectrum Rule */}
       <g
@@ -381,9 +305,37 @@ export function BrandLockup({ className = "h-12 w-auto", animateIntro = false })
         <rect x="142" y="38" width="38" height="2" rx="1" fill={`url(#${uid}-neg)`} />
       </g>
 
-      {/* Magnifying Glass (rendered above wordmark so it sweeps across letters and docks at x=2) */}
+      {/* Crystal-Clear Magnified View Inside the Glass Lens */}
+      {sweep.active && (
+        <g clipPath={`url(#${uid}-lens-clip)`} opacity={(1 - sweep.dockBlend).toFixed(3)}>
+          <circle
+            cx={lensCenterX.toFixed(2)}
+            cy="22"
+            r="13.2"
+            fill="#0A1220"
+            fillOpacity="0.94"
+          />
+          <g
+            transform={`translate(${lensCenterX.toFixed(2)}, 23) scale(1.6) translate(${(-lensCenterX).toFixed(2)}, -23)`}
+          >
+            <text
+              x="55"
+              y="31"
+              fill="#FFFFFF"
+              fontFamily="'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif"
+              fontSize="28"
+              fontWeight="700"
+              letterSpacing="-0.8"
+            >
+              VibeLens
+            </text>
+          </g>
+        </g>
+      )}
+
+      {/* Magnifying Glass (bezel, spectrum arcs, sheen & handle above; dome + pulse fade in at dock) */}
       <g transform={`translate(${sweep.lensX.toFixed(2)}, 2)`}>
-        <BrandIconMark uid={uid} glassOpacity={sweep.glassOpacity} />
+        <BrandIconMark uid={uid} glassOpacity={sweep.dockBlend} />
       </g>
     </svg>
   );

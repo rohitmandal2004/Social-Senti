@@ -221,7 +221,7 @@ export default function LandingPage() {
     const raf = requestAnimationFrame(() => setLogoVisible(true));
     const timer = window.setTimeout(() => {
       setIntroSettled(true);
-    }, 1550);
+    }, 1700);
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
