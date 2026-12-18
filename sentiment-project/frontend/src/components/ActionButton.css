@@ -29,29 +29,26 @@ MIT License, Copyright (c) dexter-st
 
   background: linear-gradient(
     180deg,
-    rgba(255, 74, 110, 0.72) 0%,
-    rgba(225, 29, 72, 0.64) 50%,
-    rgba(159, 18, 57, 0.80) 100%
+    rgba(255, 138, 158, 0.72) 0%,
+    rgba(244, 92, 122, 0.62) 100%
   );
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
 
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  border-top-color: rgba(255, 255, 255, 0.46);
-  border-bottom-color: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  border-top-color: rgba(255, 255, 255, 0.50);
+  border-bottom-color: rgba(255, 255, 255, 0.16);
   border-radius: var(--border-radius);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.40),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.28),
-    0 4px 12px -2px rgba(0, 0, 0, 0.45),
-    0 1px 2px rgba(0, 0, 0, 0.30);
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    inset 0 -2px 4px rgba(159, 18, 57, 0.16),
+    0 4px 12px -4px rgba(0, 0, 0, 0.32);
   cursor: pointer;
 
   transition:
     background 0.2s ease,
     border-color 0.2s ease,
     box-shadow 0.2s ease,
-    transform 0.15s ease,
     opacity 0.2s ease;
 }
 
@@ -100,89 +97,41 @@ MIT License, Copyright (c) dexter-st
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
+  transition: opacity 0.18s ease;
 }
 
 .uiverse-gen-txt-1 {
-  animation: uiverse-gen-appear-anim 1s ease-in-out forwards;
+  opacity: 1;
 }
 
 .uiverse-gen-txt-2 {
   opacity: 0;
 }
 
-@keyframes uiverse-gen-appear-anim {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-.uiverse-gen-btn:focus .uiverse-gen-txt-1,
 .uiverse-gen-btn[data-loading="true"] .uiverse-gen-txt-1 {
-  animation: uiverse-gen-opacity-anim 0.3s ease-in-out forwards;
-  animation-delay: 1s;
+  opacity: 0;
 }
 
-.uiverse-gen-btn:focus .uiverse-gen-txt-2,
 .uiverse-gen-btn[data-loading="true"] .uiverse-gen-txt-2 {
-  animation: uiverse-gen-opacity-anim 0.3s ease-in-out reverse forwards;
-  animation-delay: 1s;
-}
-
-@keyframes uiverse-gen-opacity-anim {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-.uiverse-gen-btn:focus .uiverse-gen-letter,
-.uiverse-gen-btn[data-loading="true"] .uiverse-gen-letter {
-  animation:
-    uiverse-gen-focused-letter-anim 1s ease-in-out forwards,
-    uiverse-gen-letter-anim 1.2s ease-in-out infinite;
-  animation-delay: 0s, 1s;
-}
-
-@keyframes uiverse-gen-focused-letter-anim {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.12);
-    opacity: 0.9;
-  }
+  opacity: 1;
 }
 
 .uiverse-gen-btn:active:not(:disabled) {
-  transform: translateY(1px) scale(0.985);
   box-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.32),
-    0 1px 4px rgba(0, 0, 0, 0.40);
-}
-
-.uiverse-gen-btn:active:not(:disabled) .uiverse-gen-letter {
-  animation: none;
+    inset 0 2px 4px rgba(159, 18, 57, 0.22),
+    0 2px 6px -2px rgba(0, 0, 0, 0.28);
 }
 
 .uiverse-gen-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
   background: linear-gradient(
     180deg,
-    rgba(255, 92, 125, 0.80) 0%,
-    rgba(244, 34, 80, 0.72) 50%,
-    rgba(180, 20, 62, 0.84) 100%
+    rgba(255, 152, 170, 0.82) 0%,
+    rgba(246, 106, 134, 0.72) 100%
   );
-  border-color: rgba(255, 255, 255, 0.34);
-  border-top-color: rgba(255, 255, 255, 0.56);
+  border-color: rgba(255, 255, 255, 0.38);
+  border-top-color: rgba(255, 255, 255, 0.58);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.48),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.24),
-    0 6px 16px -3px rgba(0, 0, 0, 0.50),
-    0 2px 4px rgba(0, 0, 0, 0.30);
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 -2px 4px rgba(159, 18, 57, 0.14),
+    0 5px 14px -4px rgba(0, 0, 0, 0.36);
 }
