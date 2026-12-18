@@ -1,116 +1,195 @@
+import { useId } from "react";
+
 /**
  * Official vector brand marks for social media platforms and ML/web stack technologies.
  */
 
 export function BrandLogo({ className = "w-14 h-14" }) {
+  const uid = useId().replace(/:/g, "");
+
   return (
     <svg
       className={className}
-      viewBox="0 0 44 44"
+      viewBox="0 0 46 46"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-label="VibeLens Logo"
     >
       <defs>
-        <radialGradient
-          id="vibelens-glass"
-          cx="35%"
-          cy="30%"
-          r="70%"
-        >
-          <stop offset="0%" stopColor="#1E293B" />
-          <stop offset="55%" stopColor="#111827" />
-          <stop offset="100%" stopColor="#090D16" />
+        {/* 3D Convex Optical Glass Dome */}
+        <radialGradient id={`${uid}-glass`} cx="34%" cy="28%" r="72%">
+          <stop offset="0%" stopColor="#2A3A52" />
+          <stop offset="38%" stopColor="#141C2B" />
+          <stop offset="78%" stopColor="#0A0F18" />
+          <stop offset="100%" stopColor="#05080E" />
         </radialGradient>
-        <linearGradient
-          id="vibelens-pos"
-          x1="7"
-          y1="10"
-          x2="31"
-          y2="10"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#58B922" />
-          <stop offset="100%" stopColor="#9FED72" />
+
+        {/* Glossy Glass Reflection Crescent */}
+        <linearGradient id={`${uid}-sheen`} x1="10" y1="8" x2="26" y2="24" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.48" />
+          <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.10" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
-        <linearGradient
-          id="vibelens-handle"
-          x1="30"
-          y1="30"
-          x2="40"
-          y2="40"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#94A3B8" />
-          <stop offset="100%" stopColor="#E2E8F0" />
+
+        {/* 3D Gunmetal Bezel Rim */}
+        <linearGradient id={`${uid}-bezel`} x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#64748B" />
+          <stop offset="45%" stopColor="#1E293B" />
+          <stop offset="100%" stopColor="#090D16" />
         </linearGradient>
+
+        {/* 3D Cylindrical Brushed-Steel Handle (cross-axis gradient) */}
+        <linearGradient id={`${uid}-handle`} x1="38" y1="31" x2="31" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#334155" />
+          <stop offset="32%" stopColor="#E2E8F0" />
+          <stop offset="52%" stopColor="#FFFFFF" />
+          <stop offset="75%" stopColor="#64748B" />
+          <stop offset="100%" stopColor="#1E293B" />
+        </linearGradient>
+
+        {/* 3D Copper/Amber Collar */}
+        <linearGradient id={`${uid}-collar`} x1="34" y1="28" x2="28" y2="34" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#9A3412" />
+          <stop offset="42%" stopColor="#FED7AA" />
+          <stop offset="75%" stopColor="#EA580C" />
+          <stop offset="100%" stopColor="#431407" />
+        </linearGradient>
+
+        {/* 3D Sentiment Spectrum Gradients */}
+        <linearGradient id={`${uid}-pos`} x1="7" y1="8" x2="32" y2="12" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#22C55E" />
+          <stop offset="50%" stopColor="#86EFAC" />
+          <stop offset="100%" stopColor="#16A34A" />
+        </linearGradient>
+        <linearGradient id={`${uid}-neu`} x1="34" y1="14" x2="28" y2="32" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FDE68A" />
+          <stop offset="50%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#B45309" />
+        </linearGradient>
+        <linearGradient id={`${uid}-neg`} x1="24" y1="35" x2="6" y2="14" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#9F1239" />
+          <stop offset="50%" stopColor="#FF1244" />
+          <stop offset="100%" stopColor="#FB7185" />
+        </linearGradient>
+
+        {/* 3D Glossy Crimson Sphere */}
+        <radialGradient id={`${uid}-sphere`} cx="35%" cy="30%" r="65%">
+          <stop offset="0%" stopColor="#FFE4E9" />
+          <stop offset="30%" stopColor="#FF335F" />
+          <stop offset="75%" stopColor="#D90429" />
+          <stop offset="100%" stopColor="#6B0214" />
+        </radialGradient>
+
+        {/* Soft Cast Shadow */}
+        <filter id={`${uid}-shadow`} x="-20%" y="-20%" width="145%" height="145%">
+          <feDropShadow dx="0" dy="1.8" stdDeviation="1.4" floodColor="#000000" floodOpacity="0.6" />
+        </filter>
       </defs>
 
-      {/* Magnifying Lens Handle */}
-      <path
-        d="M31 31L39.2 39.2"
-        stroke="url(#vibelens-handle)"
-        strokeWidth="4.4"
-        strokeLinecap="round"
-      />
-      <path
-        d="M30.5 30.5L33.2 33.2"
-        stroke="#FFA97B"
-        strokeWidth="4.4"
-        strokeLinecap="round"
-      />
+      <g filter={`url(#${uid}-shadow)`}>
+        {/* 3D Handle Shadow + Metallic Barrel */}
+        <path
+          d="M31 31L40.5 40.5"
+          stroke="url(#${uid}-handle)"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+        {/* 3D Copper Collar Ring */}
+        <path
+          d="M29.6 29.6L32.8 32.8"
+          stroke={`url(#${uid}-collar)`}
+          strokeWidth="5.4"
+          strokeLinecap="round"
+        />
 
-      {/* Translucent Cream Optical Lens Face */}
+        {/* 3D Beveled Outer Housing */}
+        <circle cx="20" cy="20" r="16" fill={`url(#${uid}-bezel)`} />
+        <circle
+          cx="20"
+          cy="20"
+          r="15.4"
+          stroke="#FFFFFF"
+          strokeOpacity="0.16"
+          strokeWidth="0.7"
+        />
+
+        {/* Deep Recessed Inner Optical Well */}
+        <circle cx="20" cy="20" r="13.8" fill={`url(#${uid}-glass)`} />
+        <circle
+          cx="20"
+          cy="20"
+          r="13.5"
+          stroke="#000000"
+          strokeOpacity="0.65"
+          strokeWidth="1.2"
+        />
+      </g>
+
+      {/* 3D Raised Sentiment Spectrum Inlays */}
+      {/* Dark groove beneath arcs */}
       <circle
         cx="20"
         cy="20"
-        r="14"
-        fill="url(#vibelens-glass)"
+        r="14.3"
+        stroke="#020617"
+        strokeOpacity="0.75"
+        strokeWidth="3.6"
       />
-
-      {/* 3-Class Sentiment Spectrum Ring (Positive / Neutral / Negative) */}
       {/* Positive Arc (Top) */}
       <path
-        d="M8.8 11.4A14.2 14.2 0 0 1 31.2 11.4"
-        stroke="url(#vibelens-pos)"
-        strokeWidth="3.2"
+        d="M8.8 11.4A14.3 14.3 0 0 1 31.2 11.4"
+        stroke={`url(#${uid}-pos)`}
+        strokeWidth="3.1"
         strokeLinecap="round"
       />
       {/* Neutral Arc (Right) */}
       <path
-        d="M33.2 14.8A14.2 14.2 0 0 1 28.5 31.2"
-        stroke="#FFA97B"
-        strokeWidth="3.2"
+        d="M33.3 14.8A14.3 14.3 0 0 1 28.5 31.3"
+        stroke={`url(#${uid}-neu)`}
+        strokeWidth="3.1"
         strokeLinecap="round"
       />
       {/* Negative Arc (Left & Bottom-Left) */}
       <path
-        d="M24.2 33.6A14.2 14.2 0 0 1 6.8 14.8"
-        stroke="#E00000"
-        strokeWidth="3.2"
+        d="M24.2 33.7A14.3 14.3 0 0 1 6.7 14.8"
+        stroke={`url(#${uid}-neg)`}
+        strokeWidth="3.1"
         strokeLinecap="round"
       />
 
-      {/* Subtle Optical Glass Specular Highlight */}
+      {/* 3D Convex Glass Dome Reflection Crescent & Bottom Caustic */}
       <path
-        d="M11.8 13.8A9.8 9.8 0 0 1 21.5 10.2"
-        stroke="#FFFFFF"
-        strokeOpacity="0.28"
-        strokeWidth="1.6"
+        d="M9.6 17.5C9.6 11.5 14.2 7.6 20.5 7.6C24.2 7.6 27.3 9.2 29.1 11.8C25.8 10.6 22.1 10.8 18.2 12.2C14.1 13.7 11.3 15.8 9.6 17.5Z"
+        fill={`url(#${uid}-sheen)`}
+      />
+      <path
+        d="M15.5 30.8A11.4 11.4 0 0 0 30.4 23.8"
+        stroke="#38BDF8"
+        strokeOpacity="0.22"
+        strokeWidth="1.1"
         strokeLinecap="round"
       />
 
-      {/* Inner 'V' Vibe Waveform (Decodes Sentiment Signal) */}
+      {/* 3D Embossed 'V' Vibe Waveform */}
+      <path
+        d="M10.5 20H13.6L16.4 15L20 27L23.8 16L26.2 20H29.5"
+        stroke="#000000"
+        strokeOpacity="0.55"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
       <path
         d="M10.5 19.2H13.6L16.4 14.2L20 26.2L23.8 15.2L26.2 19.2H29.5"
         stroke="#F8FAFC"
-        strokeWidth="2.3"
+        strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
 
-      {/* Crimson Focal Sentiment Node at the V Apex */}
-      <circle cx="20" cy="26.2" r="2.2" fill="#EF4444" />
+      {/* 3D Glossy Crimson Sphere at V Apex */}
+      <circle cx="20" cy="26.8" r="2.4" fill="#000000" fillOpacity="0.45" />
+      <circle cx="20" cy="26.2" r="2.4" fill={`url(#${uid}-sphere)`} />
     </svg>
   );
 }
