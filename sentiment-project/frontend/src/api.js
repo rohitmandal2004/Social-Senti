@@ -31,6 +31,12 @@ async function requestJson(path, options = {}) {
     data = { detail: txt || `HTTP ${response.status}` };
   }
 
+  if (response.status === 405 && path === "/feedback") {
+    throw new Error(
+      "Feedback endpoint is unavailable on the running backend. Restart uvicorn or redeploy the API server to pick up the latest backend code."
+    );
+  }
+
   if (response.status === 405 || (response.status === 404 && !path.startsWith("/artifacts/"))) {
     throw new BackendUnavailableError(
       `Another service responded with HTTP ${response.status} at ${API_BASE_URL}${path}. Start the Social Sentiment backend on port 8005 (uvicorn backend.main:app --host 127.0.0.1 --port 8005).`
