@@ -4,6 +4,7 @@ import ActionButton from "../components/ActionButton";
 import BackendErrorBanner from "../components/BackendErrorBanner";
 import CardSwap, { Card } from "../components/CardSwap";
 import HoldButton from "../components/HoldButton";
+import SentimentVibeCharacter from "../components/SentimentVibeCharacter";
 import {
   PlatformChip,
   PlatformLogo,
@@ -295,6 +296,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
   const [latencyMs, setLatencyMs] = useState(null);
   const [resultTab, setResultTab] = useState("explain");
   const [activeProbClass, setActiveProbClass] = useState(null);
+  const [isCardFlipped, setIsCardFlipped] = useState(false);
   const [activeExamplePlatform, setActiveExamplePlatform] = useState(
     EXAMPLE_GROUPS[0].platform
   );
@@ -397,6 +399,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
       const elapsed = Math.max(1, Math.round(performance.now() - t0));
       setLatencyMs(elapsed);
       lastAnalyzedRef.current = trimmed;
+      setIsCardFlipped(false);
       setResult(data);
       onApiStatusChange?.(true);
     } catch (err) {
@@ -730,25 +733,45 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
               </div>
             </div>
           ) : (
-            <div className="space-y-4 animate-fade-up">
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14]/75 border border-white/5 px-4 py-3.5">
-                <div className="space-y-2 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[11px] font-mono uppercase tracking-[0.07em] text-[#94A3B8]">
-                      Calibrated Prediction
-                    </p>
-                    {latencyMs !== null && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#22C55E]/15 text-[#4ADE80] border border-[#22C55E]/35">
-                        {latencyMs} ms
-                      </span>
-                    )}
-                    {result.model_version && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#38BDF8]/10 border border-[#38BDF8]/25 text-[10px] font-mono text-[#38BDF8]">
-                        {result.model_version}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
+            <div className="[perspective:1200px] animate-fade-up">
+              <div
+                className="relative [transform-style:preserve-3d] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{
+                  transform: isCardFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
+                }}
+              >
+                {/* Front Face: Interactive Metrics & Inspector */}
+                <div
+                  className={`space-y-4 [backface-visibility:hidden] ${
+                    isCardFlipped ? "pointer-events-none" : ""
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14]/75 border border-white/5 px-4 py-3.5">
+                    <div className="space-y-2 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-[11px] font-mono uppercase tracking-[0.07em] text-[#94A3B8]">
+                          Calibrated Prediction
+                        </p>
+                        {latencyMs !== null && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#22C55E]/15 text-[#4ADE80] border border-[#22C55E]/35">
+                            {latencyMs} ms
+                          </span>
+                        )}
+                        {result.model_version && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#38BDF8]/10 border border-[#38BDF8]/25 text-[10px] font-mono text-[#38BDF8]">
+                            {result.model_version}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setIsCardFlipped(true)}
+                          className="px-2.5 py-0.5 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-white/15 text-[10px] font-mono font-semibold text-[#F8FAFC] transition-colors"
+                          title="Flip to see sentiment vibe character"
+                        >
+                          ↻ Flip Vibe
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
                     <SentimentBadge label={result.label} size="lg" />
                     {selectedHint?.platform && (
                       <PlatformChip
@@ -1072,6 +1095,20 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                     </p>
                   </div>
                 )}
+              </div>
+                </div>
+
+                {/* Back Face: Sentiment Vibe Character (Good / Devil / Normal) */}
+                <div
+                  className={`absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] ${
+                    isCardFlipped ? "" : "pointer-events-none"
+                  }`}
+                >
+                  <SentimentVibeCharacter
+                    result={result}
+                    onFlipBack={() => setIsCardFlipped(false)}
+                  />
+                </div>
               </div>
             </div>
           )}
