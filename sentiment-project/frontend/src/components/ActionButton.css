@@ -27,21 +27,15 @@ MIT License, Copyright (c) dexter-st
   font-weight: 500;
   color: #ffffff;
 
-  background-color: var(--button-color);
-  background-image: linear-gradient(135deg, #ff4d6d 0%, #ff1244 50%, #e11d48 100%);
+  background-color: #e11d48;
 
-  box-shadow:
-    inset 0px 1px 0px rgba(255, 255, 255, 0.25),
-    0px 2px 6px -1px rgba(0, 0, 0, 0.45);
-
-  border: solid 1px rgba(255, 255, 255, 0.22);
+  border: solid 1px rgba(255, 255, 255, 0.14);
   border-radius: var(--border-radius);
   cursor: pointer;
 
   transition:
-    box-shadow var(--transition),
-    border var(--transition),
-    background-color var(--transition),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
     transform 0.15s ease,
     opacity 0.2s ease;
 }
@@ -60,15 +54,7 @@ MIT License, Copyright (c) dexter-st
   position: relative;
   display: inline-block;
   color: #ffffff;
-  opacity: 0.76;
-  animation: uiverse-gen-letter-anim 2s ease-in-out infinite;
-  transition: opacity var(--transition);
-}
-
-@keyframes uiverse-gen-letter-anim {
-  50% {
-    opacity: 1;
-  }
+  opacity: 1;
 }
 
 .uiverse-gen-svg {
@@ -76,20 +62,8 @@ MIT License, Copyright (c) dexter-st
   width: 22px;
   height: 22px;
   margin-right: 0.5rem;
-  fill: #ffeccb;
-  animation: uiverse-gen-flicker 2s linear infinite;
-  animation-delay: 0.5s;
-  filter: drop-shadow(0 0 2px rgba(255, 169, 123, 0.75));
-  transition:
-    fill var(--transition),
-    filter var(--transition),
-    opacity var(--transition);
-}
-
-@keyframes uiverse-gen-flicker {
-  50% {
-    opacity: 0.3;
-  }
+  fill: #ffffff;
+  transition: opacity 0.2s ease;
 }
 
 .uiverse-gen-txt-wrapper {
@@ -181,7 +155,8 @@ MIT License, Copyright (c) dexter-st
 }
 
 .uiverse-gen-btn:hover:not(:disabled) {
-  border-color: rgba(255, 255, 255, 0.36);
+  background-color: #ff1244;
+  border-color: rgba(255, 255, 255, 0.26);
 }
 
 .uiverse-gen-btn:hover:not(:disabled) .uiverse-gen-svg {
