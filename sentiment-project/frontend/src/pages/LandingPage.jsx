@@ -285,7 +285,7 @@ export default function LandingPage() {
           }}
         >
           <div className="inline-flex items-center justify-center max-w-full">
-            <BrandLockup className="h-12 sm:h-16 lg:h-20 w-auto shrink-0 drop-shadow-md" />
+            <BrandLockup className="h-14 sm:h-20 lg:h-24 w-auto shrink-0 drop-shadow-md" />
           </div>
         </div>
 

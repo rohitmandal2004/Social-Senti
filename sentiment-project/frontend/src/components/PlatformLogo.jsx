@@ -216,18 +216,7 @@ export function BrandLockup({ className = "h-12 w-auto" }) {
       role="img"
       aria-label="VibeLens"
     >
-      <BrandIconDefs uid={uid}>
-        <linearGradient id={`${uid}-word-vibe`} x1="0" y1="8" x2="0" y2="34" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="65%" stopColor="#E2E8F0" />
-          <stop offset="100%" stopColor="#94A3B8" />
-        </linearGradient>
-        <linearGradient id={`${uid}-word-lens`} x1="0" y1="8" x2="0" y2="34" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#A7F3D0" />
-          <stop offset="50%" stopColor="#4ADE80" />
-          <stop offset="100%" stopColor="#16A34A" />
-        </linearGradient>
-      </BrandIconDefs>
+      <BrandIconDefs uid={uid} />
 
       <g transform="translate(2, 2)">
         <BrandIconMark uid={uid} />
@@ -237,13 +226,13 @@ export function BrandLockup({ className = "h-12 w-auto" }) {
       <text
         x="55"
         y="31"
+        fill="#FFFFFF"
         fontFamily="'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif"
         fontSize="28"
         fontWeight="700"
         letterSpacing="-0.8"
       >
-        <tspan fill={`url(#${uid}-word-vibe)`}>Vibe</tspan>
-        <tspan fill={`url(#${uid}-word-lens)`}>Lens</tspan>
+        VibeLens
       </text>
 
       {/* Precision 3-Class Optical Spectrum Rule */}
