@@ -99,8 +99,8 @@ function BrandIconMark({ uid, glassOpacity = 1 }) {
           strokeLinecap="round"
         />
 
-        {/* 3D Beveled Outer Housing */}
-        <circle cx="20" cy="20" r="16" fill={`url(#${uid}-bezel)`} />
+        {/* 3D Beveled Outer Housing Ring (hollow center so lens stays transparent while scanning) */}
+        <circle cx="20" cy="20" r="14.9" fill="none" stroke={`url(#${uid}-bezel)`} strokeWidth="2.2" />
         <circle
           cx="20"
           cy="20"
