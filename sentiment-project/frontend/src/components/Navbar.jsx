@@ -134,7 +134,13 @@ export default function Navbar({ apiHealthy }) {
               to="/"
               className="flex items-center gap-3 text-[#F1F5F9] min-w-0 py-1 md:py-0 rounded-xl focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
             >
-              <BrandLockup className="h-14 md:h-14 lg:h-[64px] w-auto shrink-0 drop-shadow-sm" />
+              <BrandLockup
+                className="h-14 md:h-14 lg:h-[64px] w-auto shrink-0 drop-shadow-sm"
+                animateIntro={
+                  typeof window === "undefined" ||
+                  !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+                }
+              />
             </NavLink>
 
             {/* Tablet & Desktop Navigation: React Bits WebGL2 GooeyNav (md: 768px+) */}
