@@ -731,44 +731,66 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
             </div>
           ) : (
             <div className="space-y-4 animate-fade-up">
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14]/75 border border-white/5 px-4 py-3.5">
-                <div className="space-y-2 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[11px] font-mono uppercase tracking-[0.07em] text-[#94A3B8]">
-                      Calibrated Prediction
-                    </p>
-                    {latencyMs !== null && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#22C55E]/15 text-[#4ADE80] border border-[#22C55E]/35">
-                        {latencyMs} ms
-                      </span>
-                    )}
-                    {result.model_version && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#38BDF8]/10 border border-[#38BDF8]/25 text-[10px] font-mono text-[#38BDF8]">
-                        {result.model_version}
-                      </span>
-                    )}
+              {(() => {
+                const auraStyle =
+                  result.label === "Positive"
+                    ? "border-[#22C55E]/30 bg-gradient-to-br from-[#0D2118]/90 via-[#0B0E14]/90 to-[#0B0E14]/95 shadow-[0_12px_32px_-18px_rgba(34,197,94,0.45)]"
+                    : result.label === "Negative"
+                    ? "border-[#FF1244]/30 bg-gradient-to-br from-[#230B13]/90 via-[#0B0E14]/90 to-[#0B0E14]/95 shadow-[0_12px_32px_-18px_rgba(255,18,68,0.45)]"
+                    : "border-[#F59E0B]/30 bg-gradient-to-br from-[#1F180B]/90 via-[#0B0E14]/90 to-[#0B0E14]/95 shadow-[0_12px_32px_-18px_rgba(245,158,11,0.4)]";
+                const polarity =
+                  (result.probabilities?.Positive ?? 0) -
+                  (result.probabilities?.Negative ?? 0);
+                return (
+                  <div
+                    className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 transition-all duration-300 ${auraStyle}`}
+                  >
+                    <div className="space-y-2 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-[11px] font-mono uppercase tracking-[0.07em] text-[#A3B3C6]">
+                          Calibrated Prediction
+                        </p>
+                        {latencyMs !== null && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#22C55E]/15 text-[#4ADE80] border border-[#22C55E]/35">
+                            {latencyMs} ms
+                          </span>
+                        )}
+                        <span
+                          className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/[0.06] text-[#E2E8F0] border border-white/10"
+                          title="Polarity index: P(Positive) - P(Negative)"
+                        >
+                          Polarity {polarity >= 0 ? "+" : ""}
+                          {polarity.toFixed(2)}
+                        </span>
+                        {result.model_version && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#38BDF8]/10 border border-[#38BDF8]/25 text-[10px] font-mono text-[#38BDF8]">
+                            {result.model_version}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <SentimentBadge label={result.label} size="lg" />
+                        {selectedHint?.platform && (
+                          <PlatformChip
+                            platform={selectedHint.platform}
+                            idSuffix="result-chip"
+                            className="!py-0.5 !px-2 !text-[11px]"
+                          />
+                        )}
+                        {result.language && (
+                          <span className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-mono text-[#CBD5E1]">
+                            {result.language}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <ConfidenceGauge
+                      value={result.confidence}
+                      label={result.label}
+                    />
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <SentimentBadge label={result.label} size="lg" />
-                    {selectedHint?.platform && (
-                      <PlatformChip
-                        platform={selectedHint.platform}
-                        idSuffix="result-chip"
-                        className="!py-0.5 !px-2 !text-[11px]"
-                      />
-                    )}
-                    {result.language && (
-                      <span className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-mono text-[#CBD5E1]">
-                        {result.language}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <ConfidenceGauge
-                  value={result.confidence}
-                  label={result.label}
-                />
-              </div>
+                );
+              })()}
 
               {(result.low_confidence || result.ood_detected) && (
                 <div className="rounded-xl border border-[#FFA97B] bg-[#FFA97B]/20 px-3.5 py-2 text-xs text-[#FBBF24]">
@@ -787,6 +809,32 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                   conversational context.
                 </div>
               )}
+
+              {/* Unified Sentiment Spectrum Fingerprint Bar */}
+              <div className="space-y-1.5">
+                <div className="flex justify-between items-center text-[10px] font-mono uppercase tracking-[0.06em] text-[#94A3B8]">
+                  <span>Sentiment Spectrum</span>
+                  <span>
+                    {Math.round((result.probabilities?.Positive ?? 0) * 100)}% Pos ·{" "}
+                    {Math.round((result.probabilities?.Neutral ?? 0) * 100)}% Neu ·{" "}
+                    {Math.round((result.probabilities?.Negative ?? 0) * 100)}% Neg
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded-full overflow-hidden flex bg-[#090C10] border border-white/10 p-[1px] gap-[2px]">
+                  <div
+                    className="h-full rounded-l-full bg-gradient-to-r from-[#16A34A] to-[#4ADE80] transition-all duration-500"
+                    style={{ width: `${(result.probabilities?.Positive ?? 0) * 100}%` }}
+                  />
+                  <div
+                    className="h-full bg-gradient-to-r from-[#D97706] to-[#FBBF24] transition-all duration-500"
+                    style={{ width: `${(result.probabilities?.Neutral ?? 0) * 100}%` }}
+                  />
+                  <div
+                    className="h-full rounded-r-full bg-gradient-to-r from-[#E11D48] to-[#FF4D6D] transition-all duration-500"
+                    style={{ width: `${(result.probabilities?.Negative ?? 0) * 100}%` }}
+                  />
+                </div>
+              </div>
 
               {/* Interactive Probability Bars */}
               <div className="space-y-2">
@@ -863,8 +911,17 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                 <div
                   role="tablist"
                   aria-label="Analysis details"
-                  className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0B0E14] border border-white/10"
+                  className="relative grid grid-cols-3 p-1 rounded-xl bg-[#0B0E14] border border-white/10"
                 >
+                  <div
+                    aria-hidden="true"
+                    className="absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-lg bg-gradient-to-r from-[#FF1244] to-[#E11D48] shadow-[0_4px_14px_-4px_rgba(255,18,68,0.65)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    style={{
+                      transform: `translate3d(${
+                        (resultTab === "explain" ? 0 : resultTab === "baseline" ? 1 : 2) * 100
+                      }%, 0, 0)`,
+                    }}
+                  />
                   {[
                     { id: "explain", label: "Explain" },
                     { id: "baseline", label: "Baseline" },
@@ -878,10 +935,10 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                         role="tab"
                         aria-selected={active}
                         onClick={() => setResultTab(tab.id)}
-                        className={`min-h-[36px] px-2 py-1.5 rounded-lg text-xs font-mono transition-all ${
+                        className={`relative z-10 min-h-[36px] px-2 py-1.5 rounded-lg text-xs font-mono transition-colors ${
                           active
-                            ? "bg-[#FF1244] text-white font-semibold shadow-sm"
-                            : "text-[#94A3B8] hover:text-white hover:bg-white/[0.04]"
+                            ? "text-white font-semibold"
+                            : "text-[#94A3B8] hover:text-white"
                         }`}
                       >
                         {tab.label}
