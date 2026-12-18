@@ -449,6 +449,168 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
     runPrediction(text, undefined, { scroll: true });
   }
 
+  function handleExportPdfReport() {
+    if (!result || typeof document === "undefined") return;
+    const esc = (v) =>
+      String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
+    const rawComment = lastAnalyzedRef.current || text;
+    const confPct = ((result.confidence ?? 0) * 100).toFixed(1);
+    const posPct = ((result.probabilities?.Positive ?? 0) * 100).toFixed(1);
+    const neuPct = ((result.probabilities?.Neutral ?? 0) * 100).toFixed(1);
+    const negPct = ((result.probabilities?.Negative ?? 0) * 100).toFixed(1);
+    const explanation = buildResultExplanation(result, cleanedTokens);
+    const badgeColor =
+      result.label === "Positive"
+        ? "#16a34a"
+        : result.label === "Negative"
+        ? "#e11d48"
+        : "#d97706";
+
+    const attrHtml =
+      Array.isArray(result.attributions) && result.attributions.length > 0
+        ? `<div class="section">
+             <div class="label">Top Token Attributions</div>
+             <div class="chips">${result.attributions
+               .map(
+                 (a) =>
+                   `<span class="chip ${a.direction === "supports" ? "chip-pos" : "chip-neg"}">${esc(a.token)} (${a.impact >= 0 ? "+" : ""}${Number(a.impact).toFixed(2)})</span>`
+               )
+               .join("")}</div>
+             <p class="note">Linear TF-IDF feature associations with the predicted class (not causal proof).</p>
+           </div>`
+        : "";
+
+    const baselineHtml = result.baseline
+      ? `<div class="section">
+           <div class="label">Baseline Model Comparison</div>
+           <p class="body">TF-IDF + Logistic Regression predicted <strong>${esc(result.baseline.label)}</strong> (${((result.baseline.confidence ?? 0) * 100).toFixed(1)}%) — ${
+             result.baseline.label === result.label ? "Agrees with primary model" : "Differs from primary model"
+           }.</p>
+         </div>`
+      : "";
+
+    const html = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>VibeLens Sentiment Report</title>
+  <style>
+    @page { size: A4; margin: 18mm; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 0; line-height: 1.5; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 18px; }
+    .brand { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .meta { font-size: 11px; color: #475569; text-align: right; font-family: ui-monospace, monospace; }
+    .section { margin-bottom: 16px; padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; break-inside: avoid; }
+    .label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; margin-bottom: 6px; font-family: ui-monospace, monospace; }
+    .comment { font-size: 14px; color: #0f172a; white-space: pre-wrap; word-break: break-word; }
+    .summary-row { display: flex; justify-content: space-between; align-items: center; }
+    .sentiment-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 14px; background: ${badgeColor}; }
+    .conf { font-size: 22px; font-weight: 700; font-family: ui-monospace, monospace; }
+    .bar-row { margin: 8px 0; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; font-weight: 600; }
+    .track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .fill-pos { height: 100%; background: #16a34a; }
+    .fill-neu { height: 100%; background: #d97706; }
+    .fill-neg { height: 100%; background: #e11d48; }
+    .body { margin: 0; font-size: 13px; color: #1e293b; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { font-size: 11px; font-family: ui-monospace, monospace; padding: 3px 8px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; }
+    .chip-pos { border-color: #86efac; color: #15803d; background: #f0fdf4; }
+    .chip-neg { border-color: #fda4af; color: #be123c; background: #fff1f2; }
+    .note { margin: 8px 0 0; font-size: 10px; color: #64748b; font-family: ui-monospace, monospace; }
+    .footer { margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 10px; font-size: 10px; color: #64748b; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">VibeLens — Sentiment Analysis Report</div>
+      <div style="font-size:12px;color:#475569;margin-top:2px;">Cross-Platform Social Media Intelligence</div>
+    </div>
+    <div class="meta">
+      <div>Generated: ${esc(new Date().toLocaleString())}</div>
+      <div>Model: ${esc(result.model_version || "v2.0.0")} · Language: ${esc(result.language || "Detected")}</div>
+      ${latencyMs !== null ? `<div>Latency: ${esc(latencyMs)} ms</div>` : ""}
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="label">Analyzed Comment</div>
+    <div class="comment">${esc(rawComment)}</div>
+  </div>
+
+  <div class="section">
+    <div class="label">Primary Prediction</div>
+    <div class="summary-row">
+      <span class="sentiment-pill">${esc(result.label)}</span>
+      <span class="conf">${esc(confPct)}% Confidence</span>
+    </div>
+    ${result.low_confidence || result.ood_detected ? `<p class="note">Flagged as uncertain / low-confidence (ambiguous phrasing or out-of-distribution tokens).</p>` : ""}
+  </div>
+
+  <div class="section">
+    <div class="label">Class Probabilities</div>
+    <div class="bar-row"><div class="bar-head"><span>Positive</span><span>${esc(posPct)}%</span></div><div class="track"><div class="fill-pos" style="width:${posPct}%"></div></div></div>
+    <div class="bar-row"><div class="bar-head"><span>Neutral</span><span>${esc(neuPct)}%</span></div><div class="track"><div class="fill-neu" style="width:${neuPct}%"></div></div></div>
+    <div class="bar-row"><div class="bar-head"><span>Negative</span><span>${esc(negPct)}%</span></div><div class="track"><div class="fill-neg" style="width:${negPct}%"></div></div></div>
+  </div>
+
+  <div class="section">
+    <div class="label">Explanation</div>
+    <p class="body">${esc(explanation)}</p>
+  </div>
+
+  ${baselineHtml}
+  ${attrHtml}
+
+  <div class="section">
+    <div class="label">Preprocessed Tokens (${cleanedTokens.length})</div>
+    <div class="chips">${cleanedTokens.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
+  </div>
+
+  <div class="footer">
+    <span>VibeLens Analytics · NLTK TweetTokenizer + WordNet + Calibrated Ensemble</span>
+    <span>https://social-senti.vercel.app</span>
+  </div>
+</body>
+</html>`;
+
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+      iframe.remove();
+      return;
+    }
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    const triggerPrint = () => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } finally {
+        window.setTimeout(() => iframe.remove(), 1000);
+      }
+    };
+    window.setTimeout(triggerPrint, 120);
+  }
+
   function handleSelectExample(grp, item) {
     const nextHint = {
       group: grp.group,
@@ -1162,28 +1324,19 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                       </svg>
                     </button>
 
-                    {/* Export / Share JSON */}
+                    {/* Download PDF Report */}
                     <button
                       type="button"
-                      title="Export JSON report"
-                      aria-label="Export JSON report"
-                      onClick={() => {
-                        const blob = new Blob([JSON.stringify(result, null, 2)], {
-                          type: "application/json",
-                        });
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement("a");
-                        a.href = url;
-                        a.download = `vibelens-analysis-${result.label?.toLowerCase() || "result"}.json`;
-                        a.click();
-                        URL.revokeObjectURL(url);
-                      }}
+                      title="Download PDF report"
+                      aria-label="Download PDF report"
+                      onClick={handleExportPdfReport}
                       className="p-2 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/[0.06] transition-colors"
                     >
                       <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-                        <polyline points="16 6 12 2 8 6" />
-                        <line x1="12" y1="2" x2="12" y2="15" />
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <path d="M12 18v-6" />
+                        <path d="m9 15 3 3 3-3" />
                       </svg>
                     </button>
                   </div>
