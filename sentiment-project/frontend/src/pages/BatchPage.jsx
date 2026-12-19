@@ -1022,7 +1022,7 @@ export default function BatchPage({ onApiStatusChange }) {
             {/* Tablet & Desktop Table View (768px+) */}
             <div className="hidden md:block overflow-x-auto max-h-[540px]">
               <table className="w-full text-left border-collapse text-xs lg:text-sm">
-                <thead className="sticky top-0 bg-[#1E293B]/90 backdrop-blur-md border-b border-slate-700/70 font-mono text-[11px] uppercase tracking-[0.05em] text-[#94A3B8]">
+                <thead className="sticky top-0 bg-[#1E293B] border-b border-slate-700/70 font-mono text-[11px] uppercase tracking-[0.05em] text-[#94A3B8]">
                   <tr>
                     <th className="py-3 px-4">#</th>
                     {batchResult.has_platform && (

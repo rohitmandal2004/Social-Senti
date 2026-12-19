@@ -776,7 +776,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
             </div>
             <div className="h-1.5 w-full rounded-full overflow-hidden bg-[#0F172A]/75">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#FFA97B] via-[#E00000] to-[#9FED72] transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-[#FFA97B] via-[#E00000] to-[#9FED72] transition-[width] duration-300"
                 style={{
                   width: `${Math.min(100, (wordCount / MODEL_MAXLEN) * 100)}%`,
                 }}
@@ -1091,7 +1091,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                       onClick={() =>
                         setActiveProbClass((prev) => (prev === cls ? null : cls))
                       }
-                      className={`w-full text-left rounded-xl px-3 py-2 border-0 transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
+                      className={`w-full text-left rounded-xl px-3 py-2 border-0 transition-[background-color,opacity,box-shadow] duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
                         isFocused
                           ? "bg-[#161D2A] ring-1 ring-white/25"
                           : "bg-[#0B0E14] hover:bg-[#111722]"

@@ -193,7 +193,7 @@ export default function PixelCard({
       const rect = container.getBoundingClientRect();
       const width = Math.max(1, Math.round(rect.width));
       const height = Math.max(1, Math.round(rect.height));
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
       const key = [width, height, ratio, s.gap, s.pixelSize, s.colors.join(',')].join('|');
       if (key === state.key) return;
       state.key = key;

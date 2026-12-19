@@ -142,7 +142,7 @@ function SlideToStart({ onComplete, disabled, isMobile }) {
       <div
         aria-hidden="true"
         className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#FF1244]/75 to-[#C80E36]/85 ${
-          dragging ? "" : "transition-all duration-300 ease-out"
+          dragging ? "" : "transition-[width] duration-300 ease-out"
         }`}
         style={{
           width: `${Math.max(KNOB_SIZE + PAD * 2, offset + KNOB_SIZE + PAD * 2)}px`,
@@ -273,7 +273,7 @@ export default function LandingPage() {
       <div className="w-full max-w-[1460px] mx-auto flex-1 min-h-0 flex flex-col items-center justify-evenly sm:justify-between gap-2 sm:gap-6">
         {/* Brand: Appears big & centered, then glides smoothly to the top */}
         <div
-          className={`shrink-0 transition-all duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform flex flex-col items-center gap-2 max-w-full ${
+          className={`shrink-0 transition-[transform,opacity] duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform flex flex-col items-center gap-2 max-w-full ${
             logoVisible ? "opacity-100" : "opacity-0"
           }`}
           style={{
@@ -294,7 +294,7 @@ export default function LandingPage() {
 
         {/* Compact Language & Architecture Bar on Mobile */}
         <div
-          className={`sm:hidden flex items-center justify-center gap-2 text-[10px] font-mono text-[#94A3B8] transition-all duration-700 ${
+          className={`sm:hidden flex items-center justify-center gap-2 text-[10px] font-mono text-[#94A3B8] transition-[transform,opacity] duration-700 ${
             introSettled ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -308,7 +308,7 @@ export default function LandingPage() {
 
         {/* Main Hero Content */}
         <section
-          className={`w-full relative overflow-hidden rounded-[20px] sm:rounded-[28px] bg-gradient-to-br from-[#141B27] via-[#10151F] to-[#0B0F17] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_60px_-24px_rgba(0,0,0,0.85)] p-3.5 sm:p-8 lg:p-11 transition-all duration-[1050ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`w-full relative overflow-hidden rounded-[20px] sm:rounded-[28px] bg-gradient-to-br from-[#141B27] via-[#10151F] to-[#0B0F17] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_60px_-24px_rgba(0,0,0,0.85)] p-3.5 sm:p-8 lg:p-11 transition-[transform,opacity] duration-[1050ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             introSettled
               ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
               : "opacity-0 translate-y-8 scale-[0.985] pointer-events-none"
@@ -444,7 +444,7 @@ export default function LandingPage() {
 
         {/* Slide to Get Started */}
         <div
-          className={`w-full flex justify-center transition-all duration-[950ms] delay-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`w-full flex justify-center transition-[transform,opacity] duration-[950ms] delay-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             introSettled
               ? "opacity-100 translate-y-0 pointer-events-auto"
               : "opacity-0 translate-y-6 pointer-events-none"
