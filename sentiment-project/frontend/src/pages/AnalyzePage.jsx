@@ -997,10 +997,10 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
               pixelSize={2.4}
               speed={35}
               revealDuration={620}
-              spotlight={0.55}
-              glow={0.4}
-              opacity={0.45}
-              fade={0.58}
+              spotlight={0.5}
+              glow={0.32}
+              opacity={0.42}
+              fade={0.85}
               trigger="always"
               radius={20}
               clickPulse
@@ -1010,19 +1010,19 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
               className="p-4 sm:p-5"
             >
             <div className="space-y-4">
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14]/80 border border-white/10 px-4 py-3.5">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14]/92 border border-white/10 px-4 py-3.5">
                 <div className="space-y-2 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[11px] font-mono uppercase tracking-[0.07em] text-[#94A3B8]">
+                    <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.07em] text-[#CBD5E1]">
                       Prediction
                     </p>
                     {latencyMs !== null && (
-                      <span className="text-[11px] font-mono text-[#94A3B8]">
+                      <span className="text-[11px] font-mono text-[#CBD5E1]">
                         · {latencyMs} ms
                       </span>
                     )}
                     {result.model_version && (
-                      <span className="text-[11px] font-mono text-[#94A3B8]">
+                      <span className="text-[11px] font-mono text-[#CBD5E1]">
                         · {result.model_version}
                       </span>
                     )}
@@ -1091,25 +1091,25 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                       onClick={() =>
                         setActiveProbClass((prev) => (prev === cls ? null : cls))
                       }
-                      className={`w-full text-left rounded-xl px-2.5 py-1.5 transition-all duration-200 ${
+                      className={`w-full text-left rounded-xl px-3 py-2 transition-all duration-200 ${
                         isFocused
-                          ? "bg-white/[0.06] ring-1 ring-white/15"
-                          : "hover:bg-white/[0.03]"
-                      } ${isDimmed ? "opacity-55" : "opacity-100"}`}
+                          ? "bg-[#141A24]/95 ring-1 ring-white/20"
+                          : "bg-[#0B0E14]/88 hover:bg-[#111722]/92"
+                      } ${isDimmed ? "opacity-70" : "opacity-100"}`}
                     >
-                      <div className="flex justify-between items-center text-xs mb-1">
+                      <div className="flex justify-between items-center text-xs mb-1.5">
                         <span
                           className={
                             isWinner
                               ? "font-semibold text-white"
-                              : "font-medium text-[#94A3B8]"
+                              : "font-medium text-[#CBD5E1]"
                           }
                         >
                           {cls}
                         </span>
                         <span className="flex items-center gap-2 font-mono">
                           {isFocused && typeof baseProb === "number" && (
-                            <span className="text-[10px] text-[#94A3B8]">
+                            <span className="text-[10px] text-[#CBD5E1]">
                               base {(baseProb * 100).toFixed(1)}%
                             </span>
                           )}
@@ -1117,7 +1117,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                             className={
                               isWinner
                                 ? "font-semibold text-white"
-                                : "text-[#94A3B8]"
+                                : "font-medium text-[#E2E8F0]"
                             }
                           >
                             {pct}%
@@ -1169,7 +1169,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                         className={`relative z-10 min-h-[36px] px-2 py-1.5 rounded-lg text-xs font-mono transition-colors ${
                           active
                             ? "text-white font-semibold"
-                            : "text-[#94A3B8] hover:text-white"
+                            : "text-[#CBD5E1] hover:text-white"
                         }`}
                       >
                         {tab.label}
@@ -1246,7 +1246,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                             </button>
                           ))}
                         </div>
-                        <p className="text-[10px] font-mono text-[#94A3B8]">
+                        <p className="text-[11px] font-mono text-[#CBD5E1]">
                           Token attributions show linear TF-IDF association with the predicted class, not causal proof.
                         </p>
                       </div>
@@ -1435,8 +1435,8 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                 </div>
 
                 {feedbackState.status === "choosing" && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2 animate-fade-up">
-                    <span className="text-xs text-[#CBD5E1]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#0B0E14]/92 border border-white/15 px-3 py-2.5 animate-fade-up">
+                    <span className="text-xs font-medium text-[#E2E8F0]">
                       Select the correct sentiment:
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
