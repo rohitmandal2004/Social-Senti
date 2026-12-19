@@ -4,7 +4,7 @@ import ActionButton from "../components/ActionButton";
 import BackendErrorBanner from "../components/BackendErrorBanner";
 import CardSwap, { Card } from "../components/CardSwap";
 import HoldButton from "../components/HoldButton";
-import PixelReveal from "../components/PixelReveal";
+import PixelCard from "../components/PixelCard";
 import {
   PlatformChip,
   PlatformLogo,
@@ -982,15 +982,32 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
               </div>
             </div>
           ) : (
-            <PixelReveal
+            <PixelCard
               key={`${result.cleaned_text}-${result.label}-${latencyMs ?? 0}`}
-              accentColor={
+              variant={
                 result.label === "Positive"
-                  ? "rgba(34, 197, 94, 0.38)"
+                  ? "green"
                   : result.label === "Negative"
-                  ? "rgba(255, 18, 68, 0.38)"
-                  : "rgba(245, 158, 11, 0.38)"
+                  ? "pink"
+                  : "yellow"
               }
+              shape="square"
+              origin="center"
+              gap={5}
+              pixelSize={2.4}
+              speed={35}
+              revealDuration={620}
+              spotlight={0.5}
+              glow={0.35}
+              opacity={0.38}
+              fade={0.72}
+              trigger="hover"
+              radius={20}
+              clickPulse
+              intro
+              noFocus
+              theme="dark"
+              className="p-4 sm:p-5"
             >
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14]/80 border border-white/10 px-4 py-3.5">
@@ -1451,7 +1468,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                 )}
               </div>
             </div>
-            </PixelReveal>
+            </PixelCard>
           )}
         </div>
       </div>
