@@ -1,5 +1,5 @@
 import { Component, Suspense, lazy, useEffect, useState } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { API_BASE_URL, fetchHealth } from "./api";
 import ActionButton from "./components/ActionButton";
 import DropletPageTransition from "./components/DropletPageTransition";
@@ -16,6 +16,7 @@ import LandingPage from "./pages/LandingPage";
 const BatchPage = lazy(() => import("./pages/BatchPage"));
 const PerformancePage = lazy(() => import("./pages/PerformancePage"));
 const HowItWorksPage = lazy(() => import("./pages/HowItWorksPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 function RouteLoadingFallback() {
   return (
@@ -181,7 +182,7 @@ function AppShell({ apiHealthy, setApiHealthy, apiSlow, onRetryHealth }) {
                   }
                 />
                 <Route path="/how-it-works" element={<HowItWorksPage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
           </DropletPageTransition>
