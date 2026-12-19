@@ -106,7 +106,7 @@ class AppErrorBoundary extends Component {
   }
 }
 
-function AppShell({ apiHealthy, setApiHealthy }) {
+function AppShell({ apiHealthy, setApiHealthy, apiSlow, onRetryHealth }) {
   const location = useLocation();
   const isLanding = location.pathname === "/";
   const fromLandingFlip = Boolean(location.state?.fromLandingFlip);
@@ -130,6 +130,33 @@ function AppShell({ apiHealthy, setApiHealthy }) {
           fromLandingFlip ? "page-flip-enter" : ""
         }`}
       >
+        {(apiSlow && apiHealthy === null) && (
+          <div
+            role="status"
+            className="mb-4 rounded-xl border border-[#F59E0B]/30 bg-[#1A160B] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#FDE68A]"
+          >
+            <span className="font-mono">
+              Waking up the prediction backend — first response can take a few seconds.
+            </span>
+          </div>
+        )}
+        {apiHealthy === false && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-[#EF4444]/35 bg-[#1B0E11] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#FCA5A5]"
+          >
+            <span className="font-mono">
+              Backend unreachable at {API_BASE_URL}. Predictions will resume once connected.
+            </span>
+            <button
+              type="button"
+              onClick={onRetryHealth}
+              className="appearance-none px-3 py-1 rounded-full bg-[#2A1419] hover:bg-[#3A1C23] border border-[#EF4444]/40 text-white font-mono text-[11px] transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        )}
         <AppErrorBoundary>
           <DropletPageTransition>
             <Suspense fallback={<RouteLoadingFallback />}>
@@ -198,6 +225,27 @@ function AppShell({ apiHealthy, setApiHealthy }) {
 
 export default function App() {
   const [apiHealthy, setApiHealthy] = useState(null);
+  const [apiSlow, setApiSlow] = useState(false);
+
+  const checkHealth = () => {
+    setApiHealthy(null);
+    setApiSlow(false);
+    const slowTimer = setTimeout(() => setApiSlow(true), 2200);
+    fetchHealth()
+      .then((res) => {
+        clearTimeout(slowTimer);
+        setApiSlow(false);
+        setApiHealthy(
+          res?.service === "social-sentiment-lstm" &&
+            Boolean(res?.model_loaded)
+        );
+      })
+      .catch(() => {
+        clearTimeout(slowTimer);
+        setApiSlow(false);
+        setApiHealthy(false);
+      });
+  };
 
   // Prefetch lazy route chunks on idle so tab switching feels instantaneous
   useEffect(() => {
@@ -217,9 +265,14 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
+    const slowTimer = setTimeout(() => {
+      if (!cancelled) setApiSlow(true);
+    }, 2200);
     fetchHealth()
       .then((res) => {
+        clearTimeout(slowTimer);
         if (!cancelled) {
+          setApiSlow(false);
           setApiHealthy(
             res?.service === "social-sentiment-lstm" &&
               Boolean(res?.model_loaded)
@@ -227,10 +280,15 @@ export default function App() {
         }
       })
       .catch(() => {
-        if (!cancelled) setApiHealthy(false);
+        clearTimeout(slowTimer);
+        if (!cancelled) {
+          setApiSlow(false);
+          setApiHealthy(false);
+        }
       });
     return () => {
       cancelled = true;
+      clearTimeout(slowTimer);
     };
   }, []);
 
@@ -238,7 +296,12 @@ export default function App() {
     <BrowserRouter>
       {/* Fixed refractive background pools (#FFECCB, #FFA97B, #9FED72, #E00000) */}
       <div className="glass-ambient-bg" aria-hidden="true" />
-      <AppShell apiHealthy={apiHealthy} setApiHealthy={setApiHealthy} />
+      <AppShell
+        apiHealthy={apiHealthy}
+        setApiHealthy={setApiHealthy}
+        apiSlow={apiSlow}
+        onRetryHealth={checkHealth}
+      />
     </BrowserRouter>
   );
 }

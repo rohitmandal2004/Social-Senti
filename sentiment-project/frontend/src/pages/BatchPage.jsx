@@ -272,6 +272,142 @@ export default function BatchPage({ onApiStatusChange }) {
     URL.revokeObjectURL(url);
   }
 
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function handleExportBatchPdf() {
+    if (!batchResult) return;
+    const total = Number(batchResult.analyzed_rows || batchResult.total_rows || 0);
+    const pos = Number(batchResult.counts_per_class?.Positive ?? 0);
+    const neu = Number(batchResult.counts_per_class?.Neutral ?? 0);
+    const neg = Number(batchResult.counts_per_class?.Negative ?? 0);
+    const lowConf = (batchResult.predictions || []).filter((p) => p.low_confidence).length;
+    const pct = (n) => (total > 0 ? ((n / total) * 100).toFixed(1) : "0.0");
+
+    const logoSvg = `<svg width="28" height="28" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="20" cy="20" r="14" fill="#0F172A"/>
+      <path d="M8.8 11.4A14.2 14.2 0 0 1 31.2 11.4" stroke="#22C55E" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M33.2 14.8A14.2 14.2 0 0 1 28.5 31.2" stroke="#F59E0B" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M24.2 33.6A14.2 14.2 0 0 1 6.8 14.8" stroke="#EF4444" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M31 31L39.2 39.2" stroke="#334155" stroke-width="4.2" stroke-linecap="round"/>
+      <path d="M10.5 19.2H13.6L16.4 14.2L20 26.2L23.8 15.2L26.2 19.2H29.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+
+    const platformRows =
+      batchResult.has_platform && batchResult.counts_per_platform
+        ? Object.entries(batchResult.counts_per_platform)
+            .map(
+              ([plat, c]) => `
+            <tr>
+              <td>${escapeHtml(plat)}</td>
+              <td>${c.total || 0}</td>
+              <td style="color:#15803d;font-weight:600">${c.Positive || 0}</td>
+              <td style="color:#b45309;font-weight:600">${c.Neutral || 0}</td>
+              <td style="color:#b91c1c;font-weight:600">${c.Negative || 0}</td>
+            </tr>`
+            )
+            .join("")
+        : "";
+
+    const sampleRows = (batchResult.predictions || [])
+      .slice(0, 12)
+      .map((item) => {
+        const conf = item.confidence != null ? `${(item.confidence * 100).toFixed(1)}%` : "—";
+        const color =
+          item.label === "Positive"
+            ? "#15803d"
+            : item.label === "Negative"
+            ? "#b91c1c"
+            : "#b45309";
+        return `
+        <tr>
+          <td style="color:#64748b">#${escapeHtml(item.row)}</td>
+          <td>${escapeHtml(String(item.text || "").slice(0, 88))}${String(item.text || "").length > 88 ? "…" : ""}</td>
+          <td style="color:${color};font-weight:700">${escapeHtml(item.label || "SKIPPED")}</td>
+          <td>${conf}${item.low_confidence ? " (unsure)" : ""}</td>
+        </tr>`;
+      })
+      .join("");
+
+    const html = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>VibeLens Batch Sentiment Report</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; background: #ffffff; margin: 0; font-size: 11px; line-height: 1.4; }
+    .hdr { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-name { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+    .meta { text-align: right; color: #475569; font-size: 10px; }
+    .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+    .kpi { border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; background: #f8fafc; }
+    .kpi-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; font-weight: 700; }
+    .kpi-val { font-size: 16px; font-weight: 800; margin-top: 2px; }
+    .bar-wrap { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #e2e8f0; margin-bottom: 12px; }
+    .sec-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #334155; font-weight: 700; margin: 10px 0 5px; }
+    table { width: 100%; border-collapse: collapse; font-size: 10px; }
+    th { text-align: left; background: #f1f5f9; color: #334155; padding: 5px 6px; border-bottom: 1px solid #cbd5e1; font-weight: 700; }
+    td { padding: 4px 6px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    .ftr { margin-top: 12px; padding-top: 6px; border-top: 1px solid #e2e8f0; color: #64748b; font-size: 9px; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="brand">${logoSvg}<div><div class="brand-name">VibeLens</div><div style="font-size:10px;color:#475569">Batch Sentiment Summary Report</div></div></div>
+    <div class="meta">File: ${escapeHtml(selectedFile?.name || "batch.csv")}<br/>Generated: ${escapeHtml(new Date().toLocaleString())}</div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-lbl">Analyzed</div><div class="kpi-val">${total}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Positive</div><div class="kpi-val" style="color:#15803d">${pos} <span style="font-size:10px;font-weight:600">(${pct(pos)}%)</span></div></div>
+    <div class="kpi"><div class="kpi-lbl">Neutral</div><div class="kpi-val" style="color:#b45309">${neu} <span style="font-size:10px;font-weight:600">(${pct(neu)}%)</span></div></div>
+    <div class="kpi"><div class="kpi-lbl">Negative</div><div class="kpi-val" style="color:#b91c1c">${neg} <span style="font-size:10px;font-weight:600">(${pct(neg)}%)</span></div></div>
+    <div class="kpi"><div class="kpi-lbl">Unsure (&lt;50%)</div><div class="kpi-val" style="color:#475569">${lowConf}</div></div>
+  </div>
+  <div class="bar-wrap">
+    <div style="width:${pct(pos)}%;background:#22c55e"></div>
+    <div style="width:${pct(neu)}%;background:#f59e0b"></div>
+    <div style="width:${pct(neg)}%;background:#ef4444"></div>
+  </div>
+  ${
+    platformRows
+      ? `<div class="sec-title">Breakdown by Platform</div>
+         <table><thead><tr><th>Platform</th><th>Total</th><th>Positive</th><th>Neutral</th><th>Negative</th></tr></thead><tbody>${platformRows}</tbody></table>`
+      : ""
+  }
+  <div class="sec-title">Sample Predictions (First ${Math.min(12, (batchResult.predictions || []).length)} of ${(batchResult.predictions || []).length})</div>
+  <table><thead><tr><th style="width:36px">Row</th><th>Comment</th><th style="width:74px">Sentiment</th><th style="width:86px">Confidence</th></tr></thead><tbody>${sampleRows}</tbody></table>
+  <div class="ftr"><span>VibeLens Sentiment Intelligence Platform</span><span>${total} of ${batchResult.total_rows} uploaded rows scored</span></div>
+</body>
+</html>`;
+
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(html);
+    doc.close();
+    setTimeout(() => {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+      setTimeout(() => iframe.remove(), 1500);
+    }, 250);
+  }
+
   const classChartData = batchResult
     ? ["Negative", "Neutral", "Positive"].map((cls) => ({
         sentiment: cls,
@@ -357,19 +493,6 @@ export default function BatchPage({ onApiStatusChange }) {
               column for cross-platform breakdowns.
             </p>
           </div>
-
-          <HoldButton
-            size="md"
-            radius={14}
-            holdTime={750}
-            fillColor="#2563eb"
-            doneLabel="Downloaded"
-            onHold={handleDownloadSampleCsv}
-            onTap={handleDownloadSampleCsv}
-            className="w-full sm:w-auto shrink-0"
-          >
-            Download Sample CSV
-          </HoldButton>
         </div>
       </section>
 
@@ -797,13 +920,28 @@ export default function BatchPage({ onApiStatusChange }) {
                     {batchResult.predictions.length} uploaded rows
                   </p>
                 </div>
-                <ActionButton
-                  type="button"
-                  label="Download Results CSV"
-                  activeLabel="Downloading..."
-                  onClick={handleDownloadResultsCsv}
-                  className="w-full sm:w-auto"
-                />
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={handleExportBatchPdf}
+                    className="appearance-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#141A24] hover:bg-[#1E2636] border border-white/15 text-xs font-medium text-[#F1F5F9] transition-colors w-full sm:w-auto"
+                  >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <polyline points="14 2 14 8 20 8" />
+                      <path d="M12 18v-6" />
+                      <path d="m9 15 3 3 3-3" />
+                    </svg>
+                    PDF Report
+                  </button>
+                  <ActionButton
+                    type="button"
+                    label="Download Results CSV"
+                    activeLabel="Downloading..."
+                    onClick={handleDownloadResultsCsv}
+                    className="w-full sm:w-auto"
+                  />
+                </div>
               </div>
 
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
