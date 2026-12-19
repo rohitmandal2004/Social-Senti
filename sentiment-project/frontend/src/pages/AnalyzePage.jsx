@@ -997,11 +997,11 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
               pixelSize={2.4}
               speed={35}
               revealDuration={620}
-              spotlight={0.5}
-              glow={0.35}
-              opacity={0.38}
-              fade={0.72}
-              trigger="hover"
+              spotlight={0.55}
+              glow={0.4}
+              opacity={0.45}
+              fade={0.58}
+              trigger="always"
               radius={20}
               clickPulse
               intro
