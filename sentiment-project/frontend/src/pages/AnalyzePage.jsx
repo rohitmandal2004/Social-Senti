@@ -1146,7 +1146,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                 >
                   <div
                     aria-hidden="true"
-                    className="absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-lg bg-white/[0.11] border border-white/15 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    className="absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-lg bg-[#1E2532] border border-white/15 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                     style={{
                       transform: `translate3d(${
                         (resultTab === "explain" ? 0 : resultTab === "baseline" ? 1 : 2) * 100
@@ -1166,7 +1166,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                         role="tab"
                         aria-selected={active}
                         onClick={() => setResultTab(tab.id)}
-                        className={`relative z-10 min-h-[36px] px-2 py-1.5 rounded-lg text-xs font-mono transition-colors ${
+                        className={`relative z-10 min-h-[36px] px-2 py-1.5 rounded-lg text-xs font-mono appearance-none border-0 bg-transparent focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30 transition-colors ${
                           active
                             ? "text-white font-semibold"
                             : "text-[#CBD5E1] hover:text-white"

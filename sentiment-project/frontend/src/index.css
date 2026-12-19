@@ -42,6 +42,14 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  button,
+  input:where([type="button"]),
+  input:where([type="reset"]),
+  input:where([type="submit"]) {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
   :where(a, button, input, textarea, select, [tabindex]):focus-visible {
     outline: 2px solid #38BDF8;
     outline-offset: 2px;
