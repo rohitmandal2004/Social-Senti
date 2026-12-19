@@ -1091,11 +1091,11 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                       onClick={() =>
                         setActiveProbClass((prev) => (prev === cls ? null : cls))
                       }
-                      className={`w-full text-left rounded-xl px-3 py-2 transition-all duration-200 ${
+                      className={`w-full text-left rounded-xl px-3 py-2 border-0 transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
                         isFocused
-                          ? "bg-[#141A24]/95 ring-1 ring-white/20"
-                          : "bg-[#0B0E14]/88 hover:bg-[#111722]/92"
-                      } ${isDimmed ? "opacity-70" : "opacity-100"}`}
+                          ? "bg-[#161D2A] ring-1 ring-white/25"
+                          : "bg-[#0B0E14] hover:bg-[#111722]"
+                      } ${isDimmed ? "opacity-75" : "opacity-100"}`}
                     >
                       <div className="flex justify-between items-center text-xs mb-1.5">
                         <span
