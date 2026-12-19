@@ -26,7 +26,7 @@ const THEMES = {
 };
 
 const PILLS = {
-  dark: { color: '#f4f4f5', hover: 'rgba(255, 255, 255, 0.08)', shadow: 0.4 },
+  dark: { color: '#f4f4f5', hover: 'rgba(255, 255, 255, 0)', shadow: 0.4 },
   light: { color: '#27272a', hover: 'rgba(24, 24, 27, 0.06)', shadow: 0.2 }
 };
 
