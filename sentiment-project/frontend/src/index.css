@@ -456,3 +456,33 @@
     border-color: #FFA97B;
   }
 }
+
+/* Pixelated card reveal (GPU-composited tile dissolve) */
+@keyframes pixelTileDissolve {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+}
+
+@keyframes pixelContentFade {
+  0% {
+    opacity: 0.25;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.pixel-reveal-tile {
+  will-change: transform, opacity;
+  animation: pixelTileDissolve 220ms steps(3, end) forwards;
+}
+
+.pixel-reveal-content {
+  animation: pixelContentFade 420ms ease-out both;
+}

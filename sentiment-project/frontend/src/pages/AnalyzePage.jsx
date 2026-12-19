@@ -4,6 +4,7 @@ import ActionButton from "../components/ActionButton";
 import BackendErrorBanner from "../components/BackendErrorBanner";
 import CardSwap, { Card } from "../components/CardSwap";
 import HoldButton from "../components/HoldButton";
+import PixelReveal from "../components/PixelReveal";
 import {
   PlatformChip,
   PlatformLogo,
@@ -981,7 +982,17 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
               </div>
             </div>
           ) : (
-            <div className="space-y-4 animate-fade-up">
+            <PixelReveal
+              key={`${result.cleaned_text}-${result.label}-${latencyMs ?? 0}`}
+              accentColor={
+                result.label === "Positive"
+                  ? "rgba(34, 197, 94, 0.38)"
+                  : result.label === "Negative"
+                  ? "rgba(255, 18, 68, 0.38)"
+                  : "rgba(245, 158, 11, 0.38)"
+              }
+            >
+            <div className="space-y-4">
               <div className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0E14]/80 border border-white/10 px-4 py-3.5">
                 <div className="space-y-2 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -1440,6 +1451,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                 )}
               </div>
             </div>
+            </PixelReveal>
           )}
         </div>
       </div>
