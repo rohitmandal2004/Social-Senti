@@ -99,7 +99,7 @@
   padding: var(--gn-y) var(--gn-x);
   border: none;
   border-radius: 999px;
-  background: none;
+  background: transparent;
   color: var(--gn-muted);
   font: inherit;
   font-weight: 500;
@@ -110,16 +110,26 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.gooey-nav__list--active .gooey-nav__link {
-  color: inherit;
+.gooey-nav__link:focus,
+.gooey-nav__link:active {
+  background: transparent;
 }
 
-.gooey-nav__item[data-active] .gooey-nav__link {
-  color: var(--gn-ink);
+.gooey-nav__list--active .gooey-nav__link {
+  background: transparent !important;
+  color: #ffffff;
+}
+
+.gooey-nav__item[data-active] .gooey-nav__link,
+.gooey-nav__item[data-active] .gooey-nav__link:hover,
+.gooey-nav__item[data-active] .gooey-nav__link:active,
+.gooey-nav__item[data-active] .gooey-nav__link:focus {
+  background: transparent !important;
+  color: #ffffff;
 }
 
 .gooey-nav__link:focus-visible {
-  outline: 2px solid var(--gn-ink);
+  outline: 2px solid var(--gn-pill, #ff1244);
   outline-offset: 2px;
 }
 

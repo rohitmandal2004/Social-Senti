@@ -123,7 +123,9 @@ void main() {
   float hover = clamp(0.5 - sdPill(p, uHover) / aa, 0.0, 1.0) * uHoverColor.a;
 
   vec4 color = vec4(0.0, 0.0, 0.0, shadow);
-  color = vec4(uHoverColor.rgb * hover, hover) + color * (1.0 - hover);
+  if (uHoverColor.a > 0.001) {
+    color = vec4(uHoverColor.rgb * hover, hover) + color * (1.0 - hover);
+  }
   color = vec4(fill * body, body) + color * (1.0 - body);
   outColor = color;
 }

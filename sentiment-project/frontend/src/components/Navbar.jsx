@@ -161,7 +161,7 @@ export default function Navbar({ apiHealthy }) {
                 timeVariance={300}
                 gooeyness={0.5}
                 wobble={0.5}
-                hoverEffect={true}
+                hoverEffect={false}
                 ariaLabel="Primary navigation"
               />
             </div>
