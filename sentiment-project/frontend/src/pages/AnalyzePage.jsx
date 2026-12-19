@@ -1530,10 +1530,10 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                     setDeckAnchorPlatform(grp.platform);
                     setActiveSwapIndex(0);
                   }}
-                  className={`inline-flex items-center gap-2 px-3.5 min-h-[42px] rounded-full text-xs sm:text-[13px] font-medium border transition-colors ${
+                  className={`appearance-none inline-flex items-center gap-2 px-3.5 min-h-[42px] rounded-full text-xs sm:text-[13px] font-medium border focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30 transition-colors ${
                     selected
-                      ? "bg-[#FF1244] text-white border-[#FF1244]"
-                      : "bg-[#0F141D] text-[#CBD5E1] border-white/10 hover:text-white hover:border-white/25"
+                      ? "!bg-[#FF1244] text-white border-[#FF1244]"
+                      : "!bg-[#0F141D] text-[#CBD5E1] border-white/10 hover:text-white hover:border-white/25"
                   }`}
                 >
                   <PlatformLogo

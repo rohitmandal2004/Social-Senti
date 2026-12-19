@@ -478,7 +478,7 @@
   .glass-bottom-dock,
   .glass-hero,
   .editorial-card {
-    background: #FFF7E8;
-    border-color: #FFA97B;
+    background: #0F131A;
+    border-color: rgba(255, 255, 255, 0.12);
   }
 }

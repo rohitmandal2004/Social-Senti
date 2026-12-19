@@ -14,8 +14,9 @@
   --hb-p: 0;
   --hb-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --hb-shadow:
-    inset 0 1px 0 light-dark(#ffffff17, transparent),
-    inset 0 0 0 1px light-dark(color-mix(in srgb, var(--hb-text) 7%, transparent), transparent), 0 2px 3px #0000000a;
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 0 0 1px rgba(245, 245, 245, 0.08),
+    0 2px 3px rgba(0, 0, 0, 0.25);
   --hb-glow: var(--hb-shadow), 0 5px 16px -4px color-mix(in srgb, var(--hb-fill) 42%, transparent);
 
   position: relative;
@@ -23,9 +24,12 @@
   place-items: center;
   isolation: isolate;
   margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
   border: 0;
   border-radius: var(--hb-radius);
   background: var(--hb-bg);
+  background-color: var(--hb-bg);
   color: var(--hb-text);
   font-family: inherit;
   font-weight: 500;
@@ -65,8 +69,16 @@
 
 @media (hover: hover) and (pointer: fine) {
   .hold-button:not(:disabled):hover {
-    background: color-mix(in srgb, var(--hb-bg) 92%, #fff);
+    background: #323236;
+    background-color: #323236;
   }
+}
+
+.hold-button:focus:not(:focus-visible),
+.hold-button:active {
+  background: var(--hb-bg);
+  background-color: var(--hb-bg);
+  color: var(--hb-text);
 }
 
 .hold-button[data-phase='holding'] {

@@ -25,10 +25,10 @@
   height: 20rem;
   padding: 2.5rem;
   border-radius: 28px;
-  background: light-dark(#ffffff, #18181b);
-  color: light-dark(#18181b, #fafafa);
+  background: #18181b;
+  color: #fafafa;
   box-shadow:
-    0 0 0 1px light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.08)),
+    0 0 0 1px rgb(255 255 255 / 0.08),
     0 -12px 40px -16px rgb(0 0 0 / 0.35),
     0 24px 48px -24px rgb(0 0 0 / 0.4);
   transform-origin: 50% 0;
