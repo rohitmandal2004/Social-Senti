@@ -480,10 +480,10 @@ export default function PerformancePage({ onApiStatusChange }) {
               <button
                 type="button"
                 onClick={() => setCmMode("counts")}
-                className={`px-3 py-1 rounded-full text-xs font-mono transition-colors ${
+                className={`appearance-none px-3 py-1 rounded-full text-xs font-mono transition-colors ${
                   cmMode === "counts"
                     ? "glass-droplet-pill text-white font-semibold"
-                    : "text-[#CBD5E1]"
+                    : "border-0 bg-transparent text-[#CBD5E1] hover:text-white"
                 }`}
               >
                 Counts
@@ -491,10 +491,10 @@ export default function PerformancePage({ onApiStatusChange }) {
               <button
                 type="button"
                 onClick={() => setCmMode("percent")}
-                className={`px-3 py-1 rounded-full text-xs font-mono transition-colors ${
+                className={`appearance-none px-3 py-1 rounded-full text-xs font-mono transition-colors ${
                   cmMode === "percent"
                     ? "glass-droplet-pill text-white font-semibold"
-                    : "text-[#CBD5E1]"
+                    : "border-0 bg-transparent text-[#CBD5E1] hover:text-white"
                 }`}
               >
                 Percent

@@ -1195,7 +1195,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                               "summary"
                             )
                           }
-                          className="px-2.5 py-1 rounded-md bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-mono text-[#E2E8F0] transition-colors"
+                          className="appearance-none px-2.5 py-1 rounded-md bg-[#141A24] hover:bg-[#1E2636] border border-white/15 text-[11px] font-mono text-[#E2E8F0] transition-colors"
                         >
                           {copiedKey === "summary" ? "Copied" : "Copy"}
                         </button>
@@ -1212,7 +1212,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                             a.click();
                             URL.revokeObjectURL(url);
                           }}
-                          className="px-2.5 py-1 rounded-md bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-mono text-[#E2E8F0] transition-colors"
+                          className="appearance-none px-2.5 py-1 rounded-md bg-[#141A24] hover:bg-[#1E2636] border border-white/15 text-[11px] font-mono text-[#E2E8F0] transition-colors"
                         >
                           Export JSON
                         </button>
@@ -1373,10 +1373,10 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                       aria-label="Good prediction"
                       disabled={feedbackState.status === "submitting"}
                       onClick={() => handleReviewFeedback(true)}
-                      className={`p-2 rounded-lg transition-colors disabled:opacity-50 ${
+                      className={`appearance-none border-0 p-2 rounded-lg transition-colors disabled:opacity-50 ${
                         feedbackState.vote === "up"
-                          ? "text-[#4ADE80] bg-[#22C55E]/10"
-                          : "text-[#94A3B8] hover:text-white hover:bg-white/[0.06]"
+                          ? "text-[#4ADE80] bg-[#142A1E]"
+                          : "text-[#94A3B8] bg-transparent hover:text-white hover:bg-[#171E2B]"
                       }`}
                     >
                       <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -1398,10 +1398,10 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                           vote: prev.vote,
                         }))
                       }
-                      className={`p-2 rounded-lg transition-colors disabled:opacity-50 ${
+                      className={`appearance-none border-0 p-2 rounded-lg transition-colors disabled:opacity-50 ${
                         feedbackState.vote === "down" || feedbackState.status === "choosing"
-                          ? "text-[#FB7185] bg-[#FF1244]/10"
-                          : "text-[#94A3B8] hover:text-white hover:bg-white/[0.06]"
+                          ? "text-[#FB7185] bg-[#2C141A]"
+                          : "text-[#94A3B8] bg-transparent hover:text-white hover:bg-[#171E2B]"
                       }`}
                     >
                       <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -1416,7 +1416,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                       title="Download PDF report"
                       aria-label="Download PDF report"
                       onClick={handleExportPdfReport}
-                      className="p-2 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/[0.06] transition-colors"
+                      className="appearance-none border-0 p-2 rounded-lg bg-transparent text-[#94A3B8] hover:text-white hover:bg-[#171E2B] transition-colors"
                     >
                       <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -1445,7 +1445,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                           key={lbl}
                           type="button"
                           onClick={() => handleReviewFeedback(false, lbl)}
-                          className="min-h-[32px] px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/15 text-xs font-medium text-[#F1F5F9] transition-colors"
+                          className="appearance-none min-h-[32px] px-2.5 py-1 rounded-lg bg-[#141A24] hover:bg-[#1E2636] border border-white/15 text-xs font-medium text-[#F1F5F9] transition-colors"
                         >
                           {lbl}
                         </button>
@@ -1453,7 +1453,7 @@ export default function AnalyzePage({ apiHealthy, onApiStatusChange }) {
                       <button
                         type="button"
                         onClick={() => setFeedbackState({ status: "idle", message: "", vote: null })}
-                        className="px-2 py-1 text-xs text-[#94A3B8] hover:text-white"
+                        className="appearance-none border-0 bg-transparent hover:bg-[#171E2B] rounded-lg px-2 py-1 text-xs text-[#CBD5E1] hover:text-white transition-colors"
                       >
                         Cancel
                       </button>

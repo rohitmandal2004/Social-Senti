@@ -48,6 +48,17 @@
   input:where([type="submit"]) {
     -webkit-appearance: none;
     appearance: none;
+    background-color: transparent;
+    background-image: none;
+    border-width: 0;
+    border-style: solid;
+    border-color: transparent;
+    color: inherit;
+  }
+
+  button:focus:not(:focus-visible),
+  a:focus:not(:focus-visible) {
+    outline: none;
   }
 
   :where(a, button, input, textarea, select, [tabindex]):focus-visible {
